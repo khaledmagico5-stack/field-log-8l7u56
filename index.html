@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3A2E">
+<title>زياراتي · Ortho_4</title>
+<style>
+:root{
+  --dark:#1F3A2E; --mid:#2F6B4F; --lite:#E8F0EA; --bg:#F7F5F1; --card:#FFFFFF;
+  --ink:#16241C; --ink2:#5A6B60; --line:#DDE5DF; --warn:#B4552B; --ok:#2F6B4F;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+  font-size:16px;line-height:1.5}
+body{padding-bottom:78px}
+header{background:var(--dark);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:12.5px;opacity:.82;margin-top:2px}
+header .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 11px;font-size:12.5px;white-space:nowrap}
+#syncBar{background:#FFF4E5;color:#7A4A12;font-size:13px;padding:9px 14px;text-align:center;border-bottom:1px solid #F0DCC0}
+#syncBar.ok{background:var(--lite);color:var(--dark);border-bottom-color:#C9DCCF}
+main{padding:14px 14px 8px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--dark)}
+.muted{color:var(--ink2);font-size:13px}
+input[type=search],input[type=text],textarea,select{
+  width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;font-size:16px;
+  font-family:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;
+  padding:10px 14px;font-size:14.5px;font-family:inherit;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.chip[aria-pressed="true"]{background:var(--mid);border-color:var(--mid);color:#fff}
+.chip.sm{padding:8px 12px;font-size:13.5px;min-height:40px}
+.list{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-top:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);
+  border-radius:11px;padding:11px 12px;background:#fff;cursor:pointer;text-align:right}
+.item .nm{font-weight:600;font-size:15px}
+.item .mt{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.item .tag{font-size:11.5px;background:var(--lite);color:var(--mid);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.item.sel{border-color:var(--mid);box-shadow:inset 0 0 0 1px var(--mid)}
+.selbox{background:var(--lite);border:1px solid #C9DCCF;border-radius:12px;padding:11px 12px;margin:12px 0 4px}
+.selbox .nm{font-weight:700}
+label.fld{display:block;margin:14px 0 7px;font-size:13.5px;color:var(--ink2);font-weight:600}
+button.primary{width:100%;background:var(--mid);color:#fff;border:0;border-radius:13px;padding:15px;
+  font-size:17px;font-weight:700;font-family:inherit;margin-top:16px}
+button.primary:disabled{background:#B9C8BE}
+button.ghost{width:100%;background:#fff;color:var(--dark);border:1px solid var(--line);border-radius:12px;
+  padding:13px;font-size:15px;font-family:inherit;margin-top:9px;font-weight:600}
+nav{position:fixed;bottom:0;right:0;left:0;background:#fff;border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
+nav button{background:none;border:0;font-family:inherit;font-size:12px;color:var(--ink2);
+  padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px}
+nav button .ic{font-size:19px;line-height:1}
+nav button[aria-current="page"]{color:var(--dark);font-weight:700}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.kpi .num{font-size:22px;font-weight:700;color:var(--dark)}
+.kpi .lbl{font-size:12px;color:var(--ink2)}
+.bar{height:7px;background:#EDF1EE;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--mid);border-radius:99px}
+.bar.full>i{background:var(--ok)}
+.logrow{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.logrow:last-child{border-bottom:0}
+.sumgrid{display:grid;grid-template-columns:1fr auto;margin:10px 0 4px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.sumgrid .r{display:contents}
+.sumgrid .c{padding:9px 11px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.sumgrid .c.v{font-weight:700;color:var(--dark);text-align:left;direction:ltr}
+.sumgrid .r:last-child .c{border-bottom:0}
+.logrow .d{color:var(--ink2);font-size:12.5px}
+.toast{position:fixed;bottom:96px;right:50%;transform:translateX(50%);background:var(--dark);color:#fff;
+  padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.show{opacity:1}
+pre.out{background:#0F1D16;color:#D8F0E2;padding:12px;border-radius:11px;font-size:12.5px;
+  overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap}
+.hide{display:none!important}
+.warnbox{background:#FDF3EE;border:1px solid #F0D3C4;color:#7A3B1F;border-radius:12px;padding:11px 12px;font-size:13px}
+.okbox{background:var(--lite);border:1px solid #C9DCCF;color:var(--dark);border-radius:12px;padding:11px 12px;font-size:13px}
+ol.steps{margin:8px 0 0;padding-inline-start:20px;font-size:14px}
+ol.steps li{margin-bottom:7px}
+.tgtrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tgtrow:last-child{border-bottom:0}
+.tgtrow .n{font-weight:600;font-size:14.5px}
+.tgtrow .m{font-size:12px;color:var(--ink2);margin-top:2px}
+.tgtrow .v{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--dark);font-weight:700;white-space:nowrap}
+.tgtrow .v small{display:block;font-weight:400;color:var(--ink2);font-size:11.5px}
+.mini{height:6px;background:#EDF1EE;border-radius:99px;overflow:hidden;margin-top:6px}
+.mini>i{display:block;height:100%;background:var(--mid)}
+.mini.low>i{background:var(--warn)}
+.salegrid{display:grid;grid-template-columns:1fr 92px;gap:9px 10px;align-items:center;margin:10px 0 4px}
+.salegrid label{font-size:13.5px;color:var(--ink2)}
+.salegrid input{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;text-align:center;direction:ltr;width:100%;font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>زياراتي · Ortho_4</h1>
+      <div class="sub" id="repLine">اختار اسمك من الإعدادات</div>
+    </div>
+    <div class="pill" id="todayPill">0 زيارة النهاردة</div>
+  </div>
+</header>
+
+<div id="syncBar" class="hide"></div>
+<div id="storeWarn" class="hide" style="background:#8C2F1E;color:#fff;font-size:13px;padding:10px 14px;text-align:center">المتصفح ده مش بيحفظ البيانات. الزيارات هتضيع لما تقفل التطبيق. افتحه من أيقونة على الشاشة الرئيسية، ومتفتحوش في وضع التخفي.</div>
+<main>
+  <div id="gate" class="hide">
+    <div class="card" style="border:2px solid var(--mid)">
+      <h2>اختار اسمك الأول</h2>
+      <div class="muted" style="margin-bottom:10px">الزيارات بتتحفظ باسمك، ومش بتتبعت من غير ما تختار اسمك.</div>
+      <div class="chips" id="gateChips"></div>
+    </div>
+  </div>
+  <!-- NEW VISIT -->
+  <section id="tab-new">
+    <div class="card">
+      <h2>مين اللي هتزوره؟</h2>
+      <input type="search" id="q" placeholder="اكتب اسم الدكتور أو الحساب" autocomplete="off">
+      <div class="chips" style="margin-top:10px">
+        <button class="chip sm" id="modeDocs" aria-pressed="true">الدكاترة (75)</button>
+        <button class="chip sm" id="modeAccs" aria-pressed="false">الحسابات (25)</button>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div id="formWrap" class="hide">
+      <div class="card">
+        <div class="selbox">
+          <div class="nm" id="selName"></div>
+          <div class="mt muted" id="selMeta"></div>
+        </div>
+
+        <label class="fld">نوع الزيارة</label>
+        <div class="chips" id="kindChips"></div>
+
+        <label class="fld">المنتج اللي اتكلمت فيه (تقدر تختار أكتر من واحد)</label>
+        <div class="chips" id="prodChips"></div>
+
+        <label class="fld">اللي اتطلب</label>
+        <div class="chips" id="reqChips"></div>
+
+        <label class="fld">ميعاد الزيارة الجاية</label>
+        <div class="chips" id="nextChips"></div>
+
+        <label class="fld">الزيارة دي كانت ميعاد متفق عليه؟</label>
+        <div class="chips" id="apptChips">
+          <button class="chip sm" data-v="0" aria-pressed="true">لأ</button>
+          <button class="chip sm" data-v="1" aria-pressed="false">أيوه، كان متفق عليه</button>
+        </div>
+
+        <label class="fld">ملاحظة (اختياري) — الرسالة أو وعد الدكتور</label>
+        <input type="text" id="note" placeholder="مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي">
+
+        <button class="primary" id="saveBtn" disabled>احفظ الزيارة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOG -->
+  <section id="tab-log" class="hide">
+    <div class="card">
+      <h2>آخر الزيارات</h2>
+      <div class="muted" id="logHint">كل زيارة بتتحفظ على الموبايل ده بس.</div>
+      <div class="okbox" id="savedLine" style="margin-top:8px">—</div>
+      <div id="logList"></div>
+    </div>
+  </section>
+
+  <!-- MONTH -->
+  <section id="tab-target" class="hide">
+    <div class="card">
+      <h2 id="tgtTitle">الهدف والبيع</h2>
+      <div class="muted" id="tgtRep">اختار اسمك الأول.</div>
+      <div class="kpi" style="margin-top:12px">
+        <div class="box"><div class="num" id="tPct">—</div><div class="lbl">من هدف الشهر</div><div class="bar"><i id="tPctBar"></i></div></div>
+        <div class="box"><div class="num" id="tLeft">—</div><div class="lbl">علبة فاضلة للهدف</div></div>
+        <div class="box"><div class="num" id="tDays">—</div><div class="lbl">يوم شغل فاضل</div></div>
+        <div class="box"><div class="num" id="tDaily">—</div><div class="lbl">علبة في اليوم</div></div>
+      </div>
+      <div class="muted" id="tgtHint" style="margin-top:10px"></div>
+      <div class="okbox hide" id="moneyLine" style="margin-top:10px">—</div>
+    </div>
+
+    <div class="card">
+      <h2>الهدف بالمنتج</h2>
+      <div class="muted">الهدف الشهري لكل منتج من ملف هدف 2027، والبيع جنبه.</div>
+      <div id="tgtRows" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h2>البيع</h2>
+      <div class="muted" id="salesNote">—</div>
+      <div id="salesManual" class="hide">
+        <div class="salegrid" id="saleInputs"></div>
+        <button class="ghost" id="saveSales">احفظ البيع</button>
+      </div>
+      <div id="salesSheet" class="hide">
+        <button class="ghost" id="refreshSales">حدّث من الشيت</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-team" class="hide">
+    <div class="card hide" id="mgrSetup">
+      <h2>ربط المتابعة بالسكريبت</h2>
+      <div class="muted">الصق لينك الـWeb app بتاع سكريبت المتابعة (بينتهي بـ /exec)، مرة واحدة بس.</div>
+      <input id="mgrUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec" style="margin-top:8px" dir="ltr" autocomplete="off" spellcheck="false">
+      <button class="ghost" id="mgrSave">احفظ اللينك</button>
+    </div>
+
+    <div class="card">
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0">زيارات الفريق</h2>
+        <button class="chip sm" id="mgrRefresh">تحديث</button>
+      </div>
+      <div class="chips" id="mgrReps" style="margin-top:10px"></div>
+      <div class="salegrid" style="margin-top:10px">
+        <label for="mgrFrom">من تاريخ</label><input id="mgrFrom" type="date" dir="ltr">
+        <label for="mgrTo">إلى تاريخ</label><input id="mgrTo" type="date" dir="ltr">
+      </div>
+      <div class="muted" id="mgrState" style="margin-top:8px">—</div>
+    </div>
+
+    <div class="card">
+      <h2>عدد الزيارات لكل مندوب</h2>
+      <div id="mgrCounts" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h2>الزيارات</h2>
+      <div id="mgrList" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <section id="tab-month" class="hide">
+    <div class="card">
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0" id="monthTitle">الشهر</h2>
+        <div class="chips">
+          <button class="chip sm" id="prevM">‹</button>
+          <button class="chip sm" id="nextM">›</button>
+        </div>
+      </div>
+      <div class="kpi" style="margin-top:12px">
+        <div class="box"><div class="num" id="kVisits">0</div><div class="lbl">زيارات (الهدف 144)</div><div class="bar"><i id="bVisits"></i></div></div>
+        <div class="box"><div class="num" id="kUnique">0</div><div class="lbl" id="lUnique">دكاترة/عيادات وحسابات مختلفة</div><div class="bar"><i id="bUnique"></i></div></div>
+        <div class="box"><div class="num" id="kQuality">0</div><div class="lbl">زيارات جودة (الهدف 60)</div><div class="bar"><i id="bQuality"></i></div></div>
+        <div class="box"><div class="num" id="kTier1">0</div><div class="lbl" id="lTier1">زيارات الطبقة الأولى</div><div class="bar"><i id="bTier1"></i></div></div>
+        <div class="box"><div class="num" id="kAppt">0%</div><div class="lbl">المواعيد اللي اتحققت</div><div class="bar"><i id="bAppt"></i></div></div>
+        <div class="box"><div class="num" id="kSame">0%</div><div class="lbl">تسجيل في نفس اليوم</div><div class="bar"><i id="bSame"></i></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>سطر الشيت</h2>
+      <div class="muted">الأرقام دي بترتيب أعمدة شيت الشهر. «انسخ السطر» بياخدهم ورا بعض، والصقهم في صف المندوب في أول عمود بيضا (الزيارات)، والشيت هيكمّل لوحده.</div>
+      <div class="sumgrid" id="summaryGrid"></div>
+      <pre class="out hide" id="summaryLine">—</pre>
+      <button class="ghost" id="copyBtn">انسخ السطر</button>
+      <button class="ghost" id="waBtn">ابعته واتساب للمدير</button>
+      <button class="ghost" id="csvBtn">نزّل CSV بالزيارات كلها</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-set" class="hide">
+    <div class="card">
+      <h2>اسمك</h2>
+      <div class="chips" id="repChips"></div>
+      <div class="muted" style="margin-top:8px">الاسم بيتحفظ على الموبايل، وبيتكتب في كل تصدير.</div>
+    </div>
+    <div class="card hide" id="vacantCard">
+      <h2>مناطق من غير مندوب</h2>
+      <div class="muted" id="vacantText">—</div>
+    </div>
+    <div class="card">
+      <h2>إزاي تحطه على الشاشة الرئيسية</h2>
+      <ol class="steps">
+        <li>افتح الملف من واتساب أو الإيميل واختار «افتح بـ Chrome» (أندرويد) أو «فتح في Safari» (آيفون).</li>
+        <li>من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».</li>
+        <li>من دلوقتي افتحه من الأيقونة زي أي تطبيق، وبيشتغل من غير إنترنت.</li>
+      </ol>
+      <div class="warnbox" style="margin-top:10px">البيانات محفوظة على الموبايل ده بس. متمسحش بيانات المتصفح ولا تفتح الملف في وضع التخفي، وإلا الزيارات بتضيع. نزّل CSV آخر كل شهر واحتفظ بيه.</div>
+    </div>
+    <div class="card">
+      <h2>قائمتك وأهداف الشهر</h2>
+      <div class="muted" id="myList">اختار اسمك الأول.</div>
+      <div class="muted" style="margin-top:6px">144 زيارة · 60 زيارة جودة · 90% تغطية · 85% مواعيد · 3 زيارات لكل دكتور طبقة أولى. دي نفس أرقام شيت الـKPIs.</div>
+    </div>
+    <div class="card">
+      <h2>المزامنة</h2>
+      <div class="muted" id="syncState">—</div>
+      <button class="ghost" id="syncBtn">زامن دلوقتي</button>
+    </div>
+    <div class="card">
+      <h2>نسخة احتياطية</h2>
+      <button class="ghost" id="backupBtn">نزّل نسخة من كل الزيارات</button>
+      <button class="ghost" id="restoreBtn">رجّع نسخة (لصق)</button>
+      <pre class="out hide" id="restoreBox"></pre>
+      <button class="ghost hide" id="doRestore">تأكيد الرجوع</button>
+      <textarea id="restoreText" class="hide" placeholder="الصق النسخة هنا"></textarea>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="new" aria-current="page"><span class="ic">＋</span>زيارة</button>
+  <button data-tab="log"><span class="ic">☰</span>سجلّي</button>
+  <button data-tab="target"><span class="ic">▣</span>الهدف</button>
+  <button data-tab="month"><span class="ic">▤</span>الشهر</button>
+  <button data-tab="set"><span class="ic">⚙</span>الإعدادات</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script id="seed" type="application/json">{"reps":["منار عوني","مصطفى منصور","محمد خالد","شيرين حسين","نورهان سليمان"],"doctors":[{"n":"محمد عمارة","s":"أعصاب","t":1,"r":200,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"مدحت سمير","s":"GP","t":0,"r":50,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"ممدوح القاسم","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمد العباسي","s":"عظام","t":0,"r":100,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمود العوضي","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"عبد الرحمن خطاب","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمد النحاس","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"اسامه ثابت","s":"عظام","t":1,"r":200,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"سالى سالم","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"نيفين الفولى","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"عمرو حسن حسني","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"على عمارة","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"ولاء الباز","s":"روماتيزم","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"حسين زكريا","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"رباب يحيي","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"رشا عبد الحميد","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"ايمن الشاذلى","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"اسامه الشاذلى","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"هيثم الكفراوي","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمود بيومى","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"احمد حامد","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمد السيد طه","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"ضياء الدين محمد","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"ماجد حسن","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"اسراء حرحور","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"احمد عبد السلام","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"كريم سمير","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"حسن الطويل","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"سمير كامل","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"يوسف نصار","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"حاتم عبد العزيز","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"عادل وصفي","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"داليا فايز","s":"روماتيزم","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمد يوسف","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"حسام عثمان","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمد زكريا","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"حسين محمد","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"محمد حجازي","s":"أعصاب","t":1,"r":100,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"احمد رزق","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"احمد الخطيب","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"عمرو البطوطي","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"احمد بكير","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"ابو بكر زين","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"نيفين محي الدين","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"هشام شيتاني","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"هشام حزين","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"جمال لاشين","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"شريف بهجت","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"مصطفى عزت","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"احمد فريد","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"محمد الحسيني","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"اشرف عبد العزيز","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"محمد احمد حسن","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"فكري محمد","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"عبد الوهاب فتحي","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"سلمي حامد","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"ياسر عمر","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"محمود علام","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"احمد ضرغام","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"هبه مراد","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"ابتسام زكريا","s":"باطنة","t":0,"r":100,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"مصطفى المالكى","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"رضا نصار","s":"عظام","t":0,"r":100,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"عبد الرحمن البشبيشي","s":"عظام","t":0,"r":100,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"احمد عصمت","s":"أعصاب","t":1,"r":150,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"اماني السيد","s":"GP","t":0,"r":50,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"سعيد ابو نار","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"هشام عبد الموجود","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"محمد عبد الوهاب","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"علي عطيه","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"عاطف الطحاوي","s":"أعصاب","t":1,"r":50,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"هشام شكري","s":"عظام","t":1,"r":200,"p":"منار عوني","a":"","br":"منيل","c":"","tc":37},{"n":"مريم مسعد","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"اسلام حاتم","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"مقطم","c":"","tc":37},{"n":"ايمن الهادى","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"امين عبد الحميد","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"حسن الشربينى","s":"أعصاب","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"محمد عبد النبي","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"محمود الديب","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"كمال متولى","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"ايهاب عميره","s":"GP","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"عبد الشافي حسيب","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"عثمان البشري","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"تامر عزت","s":"جراحة","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"وجدي فوزى","s":"عظام","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"سامى عمر","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"سيد صالحين","s":"باطنة","t":0,"r":0,"p":"منار عوني","a":"","br":"السيده زينب","c":"","tc":37},{"n":"احمد الزيات","s":"أعصاب","t":1,"r":150,"p":"مصطفى منصور","a":"","br":"زهراء المعادى","c":"","tc":34},{"n":"احمد اليمانى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"احمد أمام","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"احمد حسنى","s":"عظام","t":0,"r":50,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"احمد رامى","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"احمد رزق","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"احمد سعد","s":"عظام","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"زهراء المعادى","c":"","tc":34},{"n":"احمد سند","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الجزائر","c":"","tc":34},{"n":"احمد غزاله","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الجزائر","c":"","tc":34},{"n":"احمد محمد مصطفى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"احمد محمود عبد الحميد","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"احمد هيكل","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"احمد وصفى","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"اسامه سمير","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"اسامه محمد","s":"باطنة","t":0,"r":50,"p":"مصطفى منصور","a":"","br":"عرب المعادى","c":"","tc":34},{"n":"اشرف فؤاد","s":"عظام","t":1,"r":200,"p":"مصطفى منصور","a":"","br":"الجزائر","c":"","tc":34},{"n":"البرت زكى","s":"GP","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"الحسن الدسوقى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"السيد مجاهد","s":"GIT","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"الفت عبد الحليم","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"ايمان سعيد","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"عرب المعادى","c":"","tc":34},{"n":"ايمن عبد العزيز","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"عرب المعادى","c":"","tc":34},{"n":"بهاء الخضرى","s":"عظام","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"ثريا محمد","s":"باطنة","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"حاتم جبر","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"حازم السباعى","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"حسام الخطيب","s":"باطنة","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"حسن عبد الغفور","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"حمدى سليمان","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"حنان حلمى","s":"أعصاب","t":1,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"خالد يونس","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"دعاء مكاوى","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"رشا حسن","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"رضا ابراهيم","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"رفعت محمد رفعت","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"ساره رفعت","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"سامى مصيلحى","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"زهراء المعادى","c":"","tc":34},{"n":"سماح على","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"سمر فوزى","s":"روماتيزم","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"شريف جمال","s":"روماتيزم","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"شريف حافظ","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"شرين خليل","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"شيرين يوسف","s":"باطنة","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"صابر حاتم","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"صبرى احمد السيد","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"طارق على","s":"عظام","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"عادل امام","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"عمرو السعيد","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"عمرو حسن","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"عمرو رشوان","s":"عظام","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"غاده المردنلى","s":"روماتيزم","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"محمد احمد مصطفى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"محمد البخارى","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"محمد العساسى","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"محمد العوادى","s":"أعصاب","t":1,"r":50,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"محمد بكر","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"محمد جمال","s":"عظام","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"محمد حبلص","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"محمد حلمى","s":"عظام","t":1,"r":300,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"محمد خطاب","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"محمد سيد العوادى","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"محمد شمس","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"محمد صيام","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"محمد عبد الخالق","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"عرب المعادى","c":"","tc":34},{"n":"محمد عبد اللطيف","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"محمد عبد المنعم خطاب","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"محمد عسل","s":"عظام","t":0,"r":50,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"محمد علام","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"محمد عماره","s":"أعصاب","t":1,"r":200,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"محمد فؤاد","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"محمد كمال سعد","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الجزائر","c":"","tc":34},{"n":"محمد مجدى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"محمد مصطفى","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"مصطفى الكيلانى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"مصطفى زين العابدين","s":"أعصاب","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"مصطفى شاهين","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"مصطفى فكرى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"مصطفى فهمى عزوز","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"مصطفى كمال","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"مها شبانه","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"ناديه عوض","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"نهله عماد","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"هانى الجمل","s":"عظام","t":0,"r":50,"p":"مصطفى منصور","a":"","br":"عرب المعادى","c":"","tc":34},{"n":"هايدى الشيباوى","s":"أعصاب","t":1,"r":50,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"هدى الراوى","s":"باطنة","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"هدى عبد البديع","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"هشام شكرى","s":"عظام","t":1,"r":200,"p":"مصطفى منصور","a":"","br":"الحريه","c":"","tc":34},{"n":"هناء قنديل","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"وجيه حنا","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"دار السلام","c":"","tc":34},{"n":"وسام ابو سنه","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"وفاء يونان","s":"GP","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"وليد فايز","s":"عظام","t":0,"r":100,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"وئام محمد","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"اللاسلكى والنصر","c":"","tc":34},{"n":"يوسف يسرى","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"حاتم حسن","s":"عظام","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"السلام الدولى","c":"","tc":34},{"n":"محمد كمال زغلول","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"الجزائر","c":"","tc":34},{"n":"اسامه عبد الودود","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"محمد عبد الفتاح طه","s":"باطنة","t":0,"r":0,"p":"مصطفى منصور","a":"","br":"حدائق المعادى","c":"","tc":34},{"n":"مجدي طلعت","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"خالد عرفة","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"حسين أبو الغيط","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مدحت جرجس","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد عبد الكريم","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ياسر مختار","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد الوزان","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مشير مرشد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عمرو علام","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد ابو شادي","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"بدر عبد الحميد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد منصور المهدي","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"فيصل زايد","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ممدوح مخلوف","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"سعد غنيم","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد عبد الخالق","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"شريف عبد القادر","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عبير زين العابدين","s":"روماتيزم","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"منسي فهيم","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مينا هلال","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"هناء لمعي","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عبد الرحمن خطاب","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"زكي بسيوني","s":"عظام","t":0,"r":150,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"أدهم فهمي","s":"باطنة","t":0,"r":150,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"شنودة فتحي","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مني يوسف","s":"باطنة","t":0,"r":100,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد حلمي","s":"عظام","t":1,"r":300,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"رجب عبد اللطيف","s":"عظام","t":0,"r":50,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد سعيد","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ايمن الوكيل","s":"أعصاب","t":1,"r":50,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"رجب مسعد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد مصطفى شاهين","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"هشام ابراهيم","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد حسن رشاد","s":"باطنة","t":0,"r":150,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد رمضان","s":"باطنة","t":0,"r":150,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"حربي رمزي","s":"باطنة","t":0,"r":200,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"سلوي محجوب","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عمرو السيسي","s":"عظام","t":1,"r":200,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد صابر","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مايكل مكرم","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"هشام عثمان","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد عبد الروؤف","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"رشا عبد اللطيف","s":"باطنة","t":0,"r":100,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"بهاء الدين الخضري","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد عوض","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد عاشور","s":"طبيب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد حجازي","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"شيماء حافظ","s":"روماتيزم","t":1,"r":50,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مصطفى كرم","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمود عوض","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد خميس","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ماهر ميلاد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مارثا ماهر ميلاد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد عبد اللطيف مجاهد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ابراهيم زمزم","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد سلطان","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد رضا","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"راندا على","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"أمير البساطي","s":"عظام","t":0,"r":50,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"على عبد الحفيظ","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عثمان السنوسي","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد جمعة","s":"باطنة","t":0,"r":100,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ابراهيم عزت","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد فاضل","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد سواحل","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"شعبان التهامي","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"جمال هليل","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد الكلاف","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمود عبد العال","s":"أعصاب","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"مروة موسى","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"اسماء السيد","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"حسام عتمان","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد علام","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"ايمن شعبان","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمود عبد العزيز","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عادل ابو العز","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"عصام عبد المقصود","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"محمد حسني","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"شيماء عثمان","s":"أعصاب","t":1,"r":150,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"تامر رجب","s":"باطنة","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد صابر شومان","s":"عظام","t":0,"r":0,"p":"محمد خالد","a":"","br":"حلوان","c":"","tc":35},{"n":"احمد الجندي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ابراهيم جادو","s":"عظام","t":1,"r":200,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"حسين محمد","s":"صيدلي","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"احمد مصطفي","s":"أعصاب","t":0,"r":0,"p":"شيرين حسين","a":"","br":"victoria square","c":"","tc":33},{"n":"ايليا سعد","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"sant triza","c":"","tc":33},{"n":"حسن سامي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ريهام مجدي","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"سامح الصنفاوي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"سلامة قريطم","s":"أعصاب","t":1,"r":100,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"عاطف وديع","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"عبد الحميد المهدي","s":"عظام","t":0,"r":100,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"عوني عبد الكريم","s":"GP","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"كريم كامل","s":"جراحة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ماركو جبران","s":"عظام","t":0,"r":100,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ماركو منير","s":"عظام","t":0,"r":50,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ماهر ثابت","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مايكل ناجي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مجدي مرقص","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محب فايز","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"sant triza","c":"","tc":33},{"n":"محمد ممدوح","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محمود ابو المحاسن","s":"عظام","t":0,"r":150,"p":"شيرين حسين","a":"","br":"victoria square","c":"","tc":33},{"n":"مها عادل","s":"GP","t":0,"r":50,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ميشيل رمسيس","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ميشيل لوزا","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مينا ظريف","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مينا ماهر","s":"عظام","t":0,"r":100,"p":"شيرين حسين","a":"","br":"sant triza","c":"","tc":33},{"n":"ناجي شاكر","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"نبيل حليم","s":"عظام","t":0,"r":50,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"وليد الشبراوي","s":"عظام","t":0,"r":100,"p":"شيرين حسين","a":"","br":"Sant triza","c":"","tc":33},{"n":"يوسف يعقوب","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"حسام أمام","s":"أعصاب","t":1,"r":100,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"رامز حليم","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ماجد كمال","s":"أعصاب","t":1,"r":200,"p":"شيرين حسين","a":"","br":"Shoubra st","c":"","tc":33},{"n":"بيشوي نبيل","s":"عظام","t":1,"r":200,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"جورج صفوت","s":"GP","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"جورج مجدي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"جون بشير","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"رضا اسعد","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"جون فتحي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"سمير السيد","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"طارق دويدار","s":"GP","t":0,"r":50,"p":"شيرين حسين","a":"","br":"masara","c":"","tc":33},{"n":"كمال صبحي","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مينا سامح","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"نيرمين عفت","s":"أعصاب","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"هاني خيري","s":"باطنة","t":0,"r":50,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"وائل لطفي","s":"أعصاب","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ولاء بيومي","s":"GP","t":0,"r":50,"p":"شيرين حسين","a":"","br":"victoria square","c":"","tc":33},{"n":"يوحنا عياد","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"نبيل صبحي","s":"جراحة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مينا نبيل","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"منال عبد العال","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محمود البكري","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"فام القس","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"عماد فوزي","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"masara","c":"","tc":33},{"n":"اسعد منير","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مادونا حليم","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"يكن ابو بكر","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محمد ناجي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"victoria square","c":"","tc":33},{"n":"احمد السيد","s":"GP","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"ايهاب شكري","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"احمد صالح","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"احمد النجار","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"اشرف حبيب","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"امجد فخري","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"اندرو ارميا","s":"أعصاب","t":0,"r":0,"p":"شيرين حسين","a":"","br":"sant triza","c":"","tc":33},{"n":"عاطف الشيخ","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"انجي يسري","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"روماني عدلي","s":"أعصاب","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"بيشوي هاني","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"انيس رزق الله","s":"جراحة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"جورج ويليام","s":"جراحة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"حامد حمدي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"حسام الخبيري","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"سامح سمير","s":"جراحة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"سحر ابراهيم","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"شريف محيي الدين","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"شيرين يوسف","s":"باطنة","t":0,"r":100,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"عماد فصيح","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"علاء عبد الحميد","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"عمار محمد","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"فتحي منصور","s":"أعصاب","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"كارولين اسحاق","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"كيرلس امجد","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مارينا ارسانيوس","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محمد شعلان","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محمد بدير","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"مينا جميل","s":"جراحة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"محمد صبحي","s":"عظام","t":0,"r":0,"p":"شيرين حسين","a":"","br":"Shoubra","c":"","tc":33},{"n":"راندا أمام","s":"باطنة","t":0,"r":0,"p":"شيرين حسين","a":"","br":"victoria square","c":"","tc":33},{"n":"اشرف عقبة","s":"باطنة","t":0,"r":200,"p":"","a":"ش محمد فريد جمب صيدلية الايمان","br":"","c":"A","tc":36},{"n":"سامح مصطفي","s":"باطنة","t":0,"r":100,"p":"","a":"مستوصف الكحكي","br":"","c":"A","tc":36},{"n":"مينا ميخاءيل","s":"باطنة","t":0,"r":100,"p":"","a":"٢ ش شريف عمارة اللواء","br":"","c":"A","tc":36},{"n":"محمد ناصر","s":"باطنة","t":0,"r":0,"p":"","a":"مستوصف عماد الدين","br":"","c":"A","tc":36},{"n":"محمد الغزاوي","s":"باطنة","t":0,"r":0,"p":"","a":"مستوصف عماد الدين","br":"","c":"A","tc":36},{"n":"راوية خاطر","s":"باطنة","t":0,"r":0,"p":"","a":"باب اللوق عابدين","br":"","c":"A","tc":36},{"n":"هبة شريف","s":"باطنة","t":0,"r":0,"p":"","a":"باب اللوق عابدين","br":"","c":"A","tc":36},{"n":"عمرو عشوش","s":"باطنة","t":0,"r":0,"p":"","a":"باب اللوق عابدين جانب عمارة الاستراند","br":"","c":"A","tc":36},{"n":"هبة سدراك","s":"باطنة","t":0,"r":0,"p":"","a":"ش القصر العيني  عمارة البنك الاهلي","br":"","c":"A","tc":36},{"n":"قاسم جعفر","s":"باطنة","t":0,"r":0,"p":"","a":"عمارة الكحكي","br":"","c":"A","tc":36},{"n":"محمد عبد الهادي","s":"باطنة","t":0,"r":0,"p":"","a":"عماد الدين","br":"","c":"A","tc":36},{"n":"محسن الشرقاوي","s":"باطنة","t":0,"r":50,"p":"","a":"ش طلعت حرب امام سينما ميامي","br":"","c":"A","tc":36},{"n":"راءف ملاك","s":"باطنة","t":0,"r":0,"p":"","a":"عمارة رمسيس","br":"","c":"A","tc":36},{"n":"نادين عبداللة","s":"باطنة","t":0,"r":0,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"مني امين","s":"باطنة","t":0,"r":0,"p":"","a":"ش احمد عبد العزيز","br":"","c":"A","tc":36},{"n":"شريف حافظ","s":"باطنة","t":0,"r":0,"p":"","a":"١١ ميدان الفلكي","br":"","c":"A","tc":36},{"n":"مروة منير","s":"باطنة","t":0,"r":0,"p":"","a":"مستوصف سلن جوزيف","br":"","c":"A","tc":36},{"n":"محمد مدحت","s":"باطنة","t":0,"r":0,"p":"","a":"مستشفي الحكمة","br":"","c":"A","tc":36},{"n":"ابراهيم الابراشي","s":"باطنة","t":0,"r":0,"p":"","a":"ش حواد حسني","br":"","c":"A","tc":36},{"n":"سهام عزت","s":"باطنة","t":0,"r":0,"p":"","a":"مستوصف سان جوزيف","br":"","c":"A","tc":36},{"n":"لمياء العتال","s":"باطنة","t":0,"r":0,"p":"","a":"١١ ش الفلكي","br":"","c":"A","tc":36},{"n":"رضا عامر","s":"باطنة","t":0,"r":0,"p":"","a":"٢٤ ش البستان الفلكي","br":"","c":"A","tc":36},{"n":"احمد نعمان","s":"باطنة","t":0,"r":0,"p":"","a":"ش الجمهورية امام صيدلية الاوبرا","br":"","c":"A","tc":36},{"n":"سامي همام","s":"باطنة","t":0,"r":0,"p":"","a":"مستوصف عبد القادر حاتم","br":"","c":"A","tc":36},{"n":"خالد نجا","s":"باطنة","t":0,"r":0,"p":"","a":"امام عمارة اللواء","br":"","c":"A","tc":36},{"n":"شريف نجيب","s":"باطنة","t":0,"r":0,"p":"","a":"البستان باب اللوق عابدين","br":"","c":"A","tc":36},{"n":"سيد صالحين","s":"باطنة","t":0,"r":0,"p":"","a":"مستشفي الحكمة","br":"","c":"A","tc":36},{"n":"محمد عبد السلام جمعة","s":"عظام","t":0,"r":100,"p":"","a":"عمارة dhl","br":"","c":"A","tc":36},{"n":"عبد السلام جمعة","s":"عظام","t":0,"r":0,"p":"","a":"عمارة dhl","br":"","c":"A","tc":36},{"n":"وضاح محمود","s":"عظام","t":0,"r":0,"p":"","a":"عمارة dhl","br":"","c":"A","tc":36},{"n":"احمد جمال","s":"عظام","t":0,"r":0,"p":"","a":"١١ ش الفلكي","br":"","c":"A","tc":36},{"n":"نبيل حليم","s":"عظام","t":0,"r":50,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"ماركو منير","s":"عظام","t":0,"r":50,"p":"","a":"مستوصف سان جوزيف","br":"","c":"A","tc":36},{"n":"محمد الجوهري","s":"عظام","t":0,"r":0,"p":"","a":"عبد القادر حاتم","br":"","c":"A","tc":36},{"n":"هشام ابو النصر","s":"أعصاب","t":0,"r":0,"p":"","a":"٥٩ ش الجمهورية امام البنك المركزي","br":"","c":"A","tc":36},{"n":"فاروق قورة","s":"أعصاب","t":1,"r":200,"p":"","a":"ش يوسف الجندي","br":"","c":"A","tc":36},{"n":"محمد سمير الملا","s":"أعصاب","t":1,"r":100,"p":"","a":"ش الجمهورية امام صيدلية الاوبرا","br":"","c":"A","tc":36},{"n":"ساهر هاشم","s":"أعصاب","t":0,"r":0,"p":"","a":"ش احمد عبد العزيز","br":"","c":"A","tc":36},{"n":"محمد ساهر هاشم","s":"أعصاب","t":0,"r":0,"p":"","a":"ش احمد عبد العزيز","br":"","c":"A","tc":36},{"n":"الباهى رضا","s":"أعصاب","t":0,"r":0,"p":"","a":"١١ ش طلعت حرب","br":"","c":"A","tc":36},{"n":"سامية عاشور","s":"أعصاب","t":0,"r":0,"p":"","a":"٢ ش شريف عمارة اللواء","br":"","c":"A","tc":36},{"n":"ايمن الكيلاني","s":"أعصاب","t":1,"r":50,"p":"","a":"عمارة استراند","br":"","c":"A","tc":36},{"n":"ماجد عبد النصير","s":"أعصاب","t":1,"r":100,"p":"","a":"ش نوبار سيتي مول","br":"","c":"A","tc":36},{"n":"خالد فوزي","s":"عظام","t":0,"r":0,"p":"","a":"ش الشواربي","br":"","c":"A","tc":36},{"n":"طة علوش","s":"أعصاب","t":0,"r":0,"p":"","a":"٢٨ ش عدلي","br":"","c":"A","tc":36},{"n":"مايكل جرجس","s":"عظام","t":0,"r":0,"p":"","a":"مستوصف سان جوزيف","br":"","c":"A","tc":36},{"n":"محمد ممدوح سلامة","s":"أعصاب","t":0,"r":0,"p":"","a":"امام صيدلية مراد","br":"","c":"A","tc":36},{"n":"حاتم ابراهيم","s":"باطنة","t":0,"r":0,"p":"","a":"امام صيدلية الداخلية","br":"","c":"A","tc":36},{"n":"واءل قبطان","s":"عظام","t":0,"r":0,"p":"","a":"ش شريف","br":"","c":"A","tc":36},{"n":"حسني سلامة","s":"باطنة","t":0,"r":0,"p":"","a":"القصر العيني","br":"","c":"A","tc":36},{"n":"حاتم سمير","s":"أعصاب","t":1,"r":100,"p":"","a":"شارع القصر العيني","br":"","c":"A","tc":36},{"n":"احمد الخطيب","s":"باطنة","t":0,"r":0,"p":"","a":"عمارة رمسيس","br":"","c":"A","tc":36},{"n":"محمد سليمان الطماوي","s":"أعصاب","t":0,"r":0,"p":"","a":"١٧٦ ش التحرير","br":"","c":"A","tc":36},{"n":"ابراهيم مصطفي","s":"عظام","t":0,"r":0,"p":"","a":"عمارة انور وجدي","br":"","c":"A","tc":36},{"n":"عمر الصيرفي","s":"أعصاب","t":0,"r":0,"p":"","a":"٧١ ش نوبار","br":"","c":"A","tc":36},{"n":"شريف خالد","s":"عظام","t":0,"r":0,"p":"","a":"ميدان الفلكي","br":"","c":"A","tc":36},{"n":"رافت عطا","s":"باطنة","t":0,"r":0,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"هشام مصباح","s":"عظام","t":0,"r":0,"p":"","a":"ش القصر العيني","br":"","c":"A","tc":36},{"n":"مينا ماهر","s":"عظام","t":0,"r":100,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"نصر توفيق","s":"باطنة","t":0,"r":50,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"عبده انطوان","s":"باطنة","t":0,"r":0,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"شيرى فايق","s":"باطنة","t":0,"r":0,"p":"","a":"مستشفي الانجيلي","br":"","c":"A","tc":36},{"n":"هبه مراد","s":"باطنة","t":0,"r":0,"p":"","a":"شارع القصر العيني","br":"","c":"A","tc":36},{"n":"سعاد سلطان","s":"باطنة","t":0,"r":0,"p":"","a":"شارع القصر العيني","br":"","c":"A","tc":36},{"n":"محمد ممتاز","s":"باطنة","t":0,"r":0,"p":"","a":"شارع القصر العيني","br":"","c":"A","tc":36},{"n":"ماركو جبران","s":"عظام","t":0,"r":100,"p":"","a":"سان جوزيف","br":"","c":"A","tc":36},{"n":"محمد عبد السميع","s":"عظام","t":0,"r":0,"p":"","a":"عماد الدين","br":"","c":"A","tc":36},{"n":"السيد امام","s":"باطنة","t":0,"r":0,"p":"","a":"شارع القصر العيني","br":"","c":"A","tc":36},{"n":"محمد اسماعيل","s":"باطنة","t":0,"r":0,"p":"","a":"شارع القصر العيني","br":"","c":"A","tc":36},{"n":"ايمن عنب","s":"أعصاب","t":1,"r":100,"p":"","a":"القصر العيني","br":"قصر العيني","c":"A","tc":36}],"accounts":[{"n":"البنك المركزي قصر النيل","b":"","p":"منار عوني","r":0,"u":"","s":"Cheque","tc":37},{"n":"الضرايب","b":"","p":"منار عوني","r":0,"u":"","s":"Voucher","tc":37},{"n":"مصريه باب اللوق","b":"","p":"منار عوني","r":0,"u":"","s":"Voucher","tc":37},{"n":"التعاون للبترول","b":"","p":"منار عوني","r":0,"u":"","s":"","tc":37},{"n":"مصر للبترول","b":"","p":"منار عوني","r":0,"u":"","s":"Cheque","tc":37},{"n":"رئاسه الوزراء","b":"","p":"منار عوني","r":0,"u":"","s":"Domestic Standalone","tc":37},{"n":"سبيشيال","b":"","p":"منار عوني","r":0,"u":"","s":"Cheque","tc":37},{"n":"مصريه المعادى العسكرى","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Cheque","tc":34},{"n":"كهربا المعادى","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Cheque","tc":34},{"n":"الفاروق","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Domestic Standalone","tc":34},{"n":"الفتح","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Domestic Standalone","tc":34},{"n":"الريان","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Cheque","tc":34},{"n":"خالده","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Cheque","tc":34},{"n":"قارون","b":"","p":"مصطفى منصور","r":0,"u":"","s":"RTD","tc":34},{"n":"بترو امير","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Domestic Standalone","tc":34},{"n":"اسيك","b":"","p":"مصطفى منصور","r":0,"u":"","s":"RTD","tc":34},{"n":"الهيئه العربيه للتصنيع","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Voucher","tc":34},{"n":"الاندلسيه","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Abroad Standalone","tc":34},{"n":"الراهبات","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Abroad","tc":34},{"n":"مبره المعادى","b":"","p":"مصطفى منصور","r":0,"u":"","s":"","tc":34},{"n":"علاء عزت","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Conference Reg","tc":34},{"n":"مرسال","b":"","p":"مصطفى منصور","r":0,"u":"","s":"","tc":34},{"n":"اللوتس","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Voucher","tc":34},{"n":"بترو شهد","b":"","p":"مصطفى منصور","r":0,"u":"","s":"Voucher","tc":34},{"n":"كهربا حلوان","b":"","p":"محمد خالد","r":0,"u":"","s":"Cheque","tc":35},{"n":"مصرية حلوان","b":"","p":"محمد خالد","r":0,"u":"","s":"Cheque","tc":35},{"n":"كهربا أطلس","b":"","p":"محمد خالد","r":0,"u":"","s":"Voucher","tc":35},{"n":"الهيئة العربي للتصنيع","b":"","p":"محمد خالد","r":0,"u":"","s":"","tc":35},{"n":"مصنع الطائرات","b":"","p":"محمد خالد","r":0,"u":"","s":"","tc":35},{"n":"مصنع المحركات","b":"","p":"محمد خالد","r":0,"u":"","s":"","tc":35},{"n":"اسمنت حلوان","b":"","p":"محمد خالد","r":0,"u":"","s":"","tc":35},{"n":"الصفوة","b":"","p":"شيرين حسين","r":0,"u":"","s":"شيك","tc":33},{"n":"سانت تريزا","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"الساحل","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"الراعي الصالح","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"شبرا العام","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"مركز العدرا","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"الاصلاح الإسلامي","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"مارمرقس","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"الفتح","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"كهربا السبتية","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"مركز لوقا","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"الخازندارة","b":"","p":"شيرين حسين","r":0,"u":"","s":"","tc":33},{"n":"كهربا روض الفرج","b":"","p":"شيرين حسين","r":0,"u":"","s":"voucher","tc":33},{"n":"نهال الغباشي","b":"","p":"","r":0,"u":"","s":"ش القصر العيني امام مسرح النهار","tc":36},{"n":"اسماعيل الخشاب","b":"","p":"","r":0,"u":"","s":"عمارة lg","tc":36},{"n":"ياسر يزيد","b":"","p":"","r":0,"u":"","s":"ش محمد فريد","tc":36},{"n":"بيشوي يوحنا","b":"","p":"","r":0,"u":"","s":"شارع القصر العيني","tc":36},{"n":"طارق عكاشة","b":"","p":"","r":0,"u":"","s":"ش الشواربي","tc":36},{"n":"محب سوس","b":"","p":"","r":0,"u":"","s":"سان جوزيف","tc":36},{"n":"احمد ابو العزايم","b":"","p":"","r":0,"u":"","s":"١١ ش الفلكي","tc":36},{"n":"ايمن عنب","b":"","p":"","r":0,"u":"","s":"شارع القصر العيني","tc":36},{"n":"اسم الاكونت","b":"","p":"","r":0,"u":"","s":"Activity","tc":36},{"n":"بنك القاهرة","b":"","p":"","r":0,"u":"","s":"ريكسوس","tc":36},{"n":"مصر للبترول","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"بنك الاسكندرية","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"مجلس الشعب","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"بنك مصر","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"المقاولين العرب","b":"","p":"","r":0,"u":"","s":"شيك٠","tc":36},{"n":"مصر للتامين","b":"","p":"","r":0,"u":"","s":"شيك","tc":36},{"n":"وكالة الانباء","b":"","p":"","r":0,"u":"","s":"فوتشر٢٠٠٠","tc":36},{"n":"بنك qnb","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"بريد العتبة","b":"","p":"","r":0,"u":"","s":"مؤتمر الجمعيه","tc":36},{"n":"البنك المركزي الجمهوريه","b":"","p":"","r":0,"u":"","s":"شيك","tc":36},{"n":"القصر العيني الفرنساوى","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"الهلال","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"الجهاز التنفيذي","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"الاخبار","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"صيانكو","b":"","p":"","r":0,"u":"","s":"شيك","tc":36},{"n":"الاهرام","b":"","p":"","r":0,"u":"","s":"rtd","tc":36},{"n":"السكه الحديد","b":"","p":"","r":0,"u":"","s":"شيك - rtd","tc":36},{"n":"الجهاز المركزى","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"ايجوث","b":"","p":"","r":0,"u":"","s":"rtd - ريكسوس","tc":36},{"n":"معهد السكر","b":"","p":"","r":0,"u":"","s":"g.m","tc":36},{"n":"معهد الكبد","b":"","p":"","r":0,"u":"","s":"","tc":36},{"n":"كهرباء المعادي","b":"maadi","p":"مصطفى منصور","r":200,"u":"600","s":"","tc":34},{"n":"اسر العاملين بالهيئة","b":"maadi","p":"مصطفى منصور","r":100,"u":"600","s":"","tc":34},{"n":"السلام الدولي","b":"maadi","p":"مصطفى منصور","r":150,"u":"a","s":"","tc":34},{"n":"البنك المركزي قصر النيل","b":"downtown","p":"","r":400,"u":"a","s":"","tc":36},{"n":"سبشيال","b":"mokatam","p":"منار عوني","r":200,"u":"cdx","s":"","tc":37},{"n":"مصر لتامين","b":"downtown","p":"","r":150,"u":"a","s":"","tc":36},{"n":"البنك المركزي المهورية","b":"downtown","p":"","r":100,"u":"600","s":"","tc":36},{"n":"مصرية مصطفي كامل","b":"downtown","p":"","r":200,"u":"600","s":"","tc":36},{"n":"مستشفي الصفوة","b":"shobra","p":"شيرين حسين","r":100,"u":"600","s":"","tc":33},{"n":"كهرباء السبتية","b":"shobra","p":"شيرين حسين","r":150,"u":"a","s":"","tc":33},{"n":"كهرباء روض الفرج","b":"shobra","p":"شيرين حسين","r":50,"u":"a","s":"","tc":33},{"n":"مصرية شبرا","b":"shobra","p":"شيرين حسين","r":100,"u":"600","s":"","tc":33}],"territories":[{"code":33,"name":"شبرا","rep":"شيرين حسين","target":{"forte":267,"cdx30":333,"cdx60":67,"av600":1200,"av300":320,"mela":800}},{"code":34,"name":"المعادى","rep":"مصطفى منصور","target":{"forte":267,"cdx30":333,"cdx60":67,"av600":1600,"av300":320,"mela":650}},{"code":35,"name":"حلوان","rep":"محمد خالد","target":{"forte":267,"cdx30":333,"cdx60":67,"av600":1300,"av300":320,"mela":750}},{"code":36,"name":"وسط البلد","rep":"","target":{"forte":267,"cdx30":333,"cdx60":67,"av600":1500,"av300":320,"mela":650}},{"code":37,"name":"السيده زينب - المقطم","rep":"منار عوني","target":{"forte":267,"cdx30":333,"cdx60":67,"av600":1400,"av300":320,"mela":750}}]}</script>
+<script>
+(function(){
+  "use strict";
+  var DATA = JSON.parse(document.getElementById('seed').textContent);
+  var KEY = 'copad_visits_v1';
+  // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
+  var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
+  var MANAGER = { url: '', token: 'kh11magic-shawkat' };
+  var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
+  // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
+  // لو اتحول لـ sheet، بيتحط هنا لينك القراءة والتوكن، والشاشة نفسها مش بتتغير.
+  var SALES = { mode: 'sheet', url: SYNC.url, token: SYNC.token };
+  var PRODUCTS = [
+    {k:'forte', n:'فورت'},
+    {k:'cdx30', n:'كوباديكسيتين 30'},
+    {k:'cdx60', n:'كوباديكسيتين 60'},
+    {k:'av600', n:'ألفافيم 600'},
+    {k:'av300', n:'ألفافيم 300'},
+    {k:'mela',  n:'ميلاتونين'}
+  ];
+  var HOLIDAYS = {'2027-01-07':1, '2027-01-25':1};
+  var TERR = DATA.territories || [];
+  var REPS = TERR.filter(function(t){ return t.rep; }).map(function(t){ return t.rep; });
+  var VACANT = TERR.filter(function(t){ return !t.rep; });
+  var KINDS = ['زيارة دكتور','زيارة حساب','زيارة صيدلية','متابعة','موعد'];
+  var PRODS = ['فورت','كوباديكسيتين 30','كوباديكسيتين 60','ألفافيم 600','ألفافيم 300','ميلاتونين'];
+  var REQS = [['none','مفيش'],['sample','عينة'],['order','طلب صنف'],['shelf','تثبيت رفّ'],['rx','روشتة']];
+  var TARGET = {visits:144, quality:60, coverage:0.9, appt:0.85};
+  function myDocs(){ return DATA.doctors.filter(function(d){ return d.p===ST.rep; }); }
+  function myAccs(){ return DATA.accounts.filter(function(a){ return a.p===ST.rep; }); }
+  function tier1Docs(){ return myDocs().filter(function(d){ return d.t; }).length; }
+  function listSize(){ return myDocs().length + myAccs().length; }
+
+  function load(){
+    try{ var s = JSON.parse(localStorage.getItem(KEY)||'{}');
+      var rep = (s.rep && REPS.indexOf(s.rep)>=0) ? s.rep : '';
+      return {rep:rep, code:(typeof s.code==='string'?s.code:''),
+              visits:Array.isArray(s.visits)?s.visits:[],
+              sales:(s.sales&&typeof s.sales==='object')?s.sales:{},
+              sheetSales:(s.sheetSales&&typeof s.sheetSales==='object')?s.sheetSales:{}};
+    }catch(e){ return {rep:'', visits:[]}; }
+  }
+  function save(st){ localStorage.setItem(KEY, JSON.stringify(st)); }
+
+  // ---------- sync ----------
+  var syncing = false;
+  function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length; }
+  function setSyncBar(msg, ok){
+    var b = $('syncBar'); if(!b) return;
+    if(!msg){ b.classList.add('hide'); return; }
+    b.textContent = msg;
+    b.classList.remove('hide');
+    b.classList.toggle('ok', !!ok);
+  }
+  function payloadOf(v){
+    return { id:v.id, d:v.d, sameDay:(monthKey(v.c)===v.d), rep:v.rep, type:v.type,
+             name:v.name, clinic:(v.area||v.meta||''), spec:(v.spec||''), kind:v.kind,
+             prod:(v.prod||[]), req:reqLabel(v.req), next:(v.next||''),
+             appt:(v.appt?1:0), quality:(isQuality(v)?1:0), note:(v.note||'') };
+  }
+  function syncNow(quiet){
+    if(!SYNC.url || !SYNC.token){ if(!quiet) setSyncBar('المزامنة لسه مش متظبطة، الزيارات محفوظة على الموبايل'); return; }
+    if(syncing) return;
+    var q = ST.visits.filter(function(v){ return !v.synced; });
+    if(!q.length){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
+    if(navigator.onLine === false){ setSyncBar(q.length + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع'); return; }
+    syncing = true;
+    setSyncBar('بيزامن ' + q.length + ' زيارة...');
+    var ids = q.map(function(v){ return v.id; });
+    fetch(SYNC.url, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ token: SYNC.token, visits: q.map(payloadOf) })
+    }).then(function(r){ return r.json(); })
+      .then(function(res){
+        if(res && res.ok){
+          if(res.rep) applyServerRep(res.rep);
+          ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0) v.synced = true; });
+          save(ST);
+          setSyncBar('اتزامن ' + ids.length + ' زيارة ✓', true);
+          setTimeout(function(){ if(pendingCount()===0) setSyncBar(''); }, 2500);
+        } else {
+          setSyncBar('السيرفر رفض: ' + ((res && res.error) || 'خطأ') + ' — الزيارات محفوظة وهنحاول تاني');
+        }
+      })
+      .catch(function(){
+        setSyncBar(q.length + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع');
+      })
+      .then(function(){ syncing = false; renderLog(); renderSyncBtn(); });
+  }
+  var ST = load();
+
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+  function ymd(d){ var x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+  function todayYmd(){ return ymd(new Date()); }
+  function monthKey(s){ return (s||'').slice(0,7); }
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},1600); }
+
+  // ---------- form state ----------
+  var sel = null;           // {type:'d'|'a', rec:{}}
+  var mode = 'd';
+  var kind = KINDS[0];
+  var prods = [];
+  var req = 'none';
+  var nextDays = 0;         // 0 = none
+  var appt = 0;
+
+  function chipBtn(label, on, handler, small){
+    var b = el('button', 'chip' + (small?' sm':''), label);
+    b.type='button'; b.setAttribute('aria-pressed', on?'true':'false');
+    b.addEventListener('click', handler);
+    return b;
+  }
+
+  function renderKinds(){
+    var box=$('kindChips'); box.innerHTML='';
+    KINDS.forEach(function(k){
+      box.appendChild(chipBtn(k, k===kind, function(){ kind=k; renderKinds(); }, true));
+    });
+  }
+  function renderProds(){
+    var box=$('prodChips'); box.innerHTML='';
+    PRODS.forEach(function(p){
+      var on = prods.indexOf(p)>=0;
+      box.appendChild(chipBtn(p, on, function(){
+        var i=prods.indexOf(p); if(i>=0) prods.splice(i,1); else prods.push(p);
+        renderProds();
+      }, true));
+    });
+  }
+  function renderReqs(){
+    var box=$('reqChips'); box.innerHTML='';
+    REQS.forEach(function(r){
+      box.appendChild(chipBtn(r[1], req===r[0], function(){ req=r[0]; renderReqs(); }, true));
+    });
+  }
+  function renderNext(){
+    var box=$('nextChips'); box.innerHTML='';
+    [[0,'بدون'],[7,'بعد أسبوع'],[14,'بعد أسبوعين'],[30,'بعد شهر']].forEach(function(o){
+      box.appendChild(chipBtn(o[1], nextDays===o[0], function(){ nextDays=o[0]; renderNext(); }, true));
+    });
+  }
+  function renderAppt(){
+    var box=$('apptChips'); box.innerHTML='';
+    [[0,'لأ'],[1,'أيوه، كان متفق عليه']].forEach(function(o){
+      box.appendChild(chipBtn(o[1], appt===o[0], function(){ appt=o[0]; renderAppt(); }, true));
+    });
+  }
+
+  function renderList(){
+    var q = ($('q').value||'').trim();
+    if($('modeDocs')) $('modeDocs').textContent = 'الدكاترة (' + (ST.rep? myDocs().length : DATA.doctors.length) + ')';
+    if($('modeAccs')) $('modeAccs').textContent = 'الحسابات (' + (ST.rep? myAccs().length : DATA.accounts.length) + ')';
+    var box = $('list'); box.innerHTML='';
+    var rows;
+    if(mode==='d'){
+      rows = DATA.doctors.filter(function(d){ return !ST.rep || d.p===ST.rep; })
+        .filter(function(d){ return !q || d.n.indexOf(q)>=0 || d.s.indexOf(q)>=0; })
+        .sort(function(a,b){ return (b.t-a.t) || (b.r-a.r); });
+    } else {
+      rows = DATA.accounts.filter(function(a){ return !ST.rep || a.p===ST.rep; })
+        .filter(function(a){ return !q || a.n.indexOf(q)>=0 || (a.b||'').indexOf(q)>=0; })
+        .sort(function(a,b){ return b.r-a.r; });
+    }
+    if(!rows.length){ box.appendChild(el('div','muted','مفيش نتايج. جرّب حروف أقل.')); return; }
+    rows.slice(0,60).forEach(function(rec){
+      var it = el('div','item');
+      var right = el('div');
+      right.appendChild(el('div','nm', rec.n));
+      var meta = mode==='d'
+        ? rec.s + (rec.r? ' · RoI ' + rec.r : '') + (rec.br? ' · ' + rec.br : '') + (rec.a? ' · ' + rec.a : '')
+        : (rec.b? rec.b+' · ' : '') + (rec.r? 'RoI '+rec.r : '') + (rec.s? (rec.r?' · ':'')+rec.s : '');
+      right.appendChild(el('div','mt', meta));
+      it.appendChild(right);
+      if(mode==='d' && rec.t) it.appendChild(el('span','tag','طبقة أولى'));
+      it.addEventListener('click', function(){ pick(mode, rec); });
+      box.appendChild(it);
+    });
+  }
+
+  function pick(type, rec){
+    sel = {type:type, rec:rec};
+    $('selName').textContent = rec.n;
+    $('selMeta').textContent = type==='d'
+      ? rec.s + ' · طبقة ' + (rec.t?'أولى':'تانية')
+      : rec.b + (rec.p? ' · '+rec.p : '');
+    $('formWrap').classList.remove('hide');
+    $('saveBtn').disabled = false;
+    $('formWrap').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function resetForm(){
+    sel=null; kind=KINDS[0]; prods=[]; req='none'; nextDays=0; appt=0;
+    $('note').value=''; $('q').value=''; $('formWrap').classList.add('hide'); $('saveBtn').disabled=true;
+    renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList();
+  }
+
+  function saveVisit(){
+    if(!sel) return;
+    if(!ST.rep){ renderGate(); window.scrollTo(0,0); toast('اختار اسمك الأول'); return; }
+    var now = new Date();
+    var v = {
+      id: 'v'+now.getTime()+Math.floor(Math.random()*1000),
+      rep: ST.rep,
+      d: todayYmd(),
+      c: now.toISOString(),
+      type: sel.type,
+      name: sel.rec.n,
+      meta: sel.type==='d' ? (sel.rec.s + (sel.rec.t?' · طبقة أولى':'')) : (sel.rec.b + ' · حساب'),
+      tier1: sel.type==='d' ? (sel.rec.t?1:0) : 0,
+      kind: kind,
+      prod: prods.slice(),
+      req: req,
+      next: nextDays ? ymd(new Date(Date.now()+nextDays*86400000)) : '',
+      appt: appt,
+      note: ($('note').value||'').trim(),
+      spec: (sel.type==='d' ? sel.rec.s : ''),
+      area: (sel.type==='d' ? (sel.rec.br || sel.rec.a || '') : (sel.rec.b || '')),
+      synced: false
+    };
+    ST.visits.push(v); save(ST);
+    toast('اتحفظت ✓ ' + countToday() + ' زيارة النهاردة');
+    resetForm(); renderHeader(); renderMonth(); renderLog(); renderSyncBtn();
+    syncNow(true);
+  }
+
+  function countToday(){
+    var t = todayYmd();
+    return ST.visits.filter(function(v){ return v.d===t; }).length;
+  }
+  function isQuality(v){ return v.prod.length>0 && v.req!=='none' && !!v.next; }
+
+  function monthStats(mk){
+    var vs = ST.visits.filter(function(v){ return monthKey(v.d)===mk; });
+    var uniq = {}, same = 0, tier1 = 0, quality = 0, agreed = 0, kept = 0;
+    vs.forEach(function(v){
+      uniq[v.type+'|'+v.name+'|'+(v.meta||'')]=1;
+      if(v.tier1) tier1++;
+      if(isQuality(v)) quality++;
+      if(v.next) agreed++;
+      if(v.appt) kept++;
+      if(monthKey(v.c)===v.d) same++;
+    });
+    return {visits:vs.length, unique:Object.keys(uniq).length, tier1:tier1, quality:quality,
+            agreed:agreed, kept:kept, sameDay:same,
+            apptPct: agreed? kept/agreed : 0, samePct: vs.length? same/vs.length : 0};
+  }
+
+  var curMonth = monthKey(todayYmd());
+  function monthLabel(mk){
+    var names=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var p=mk.split('-'); return names[parseInt(p[1],10)-1]+' '+p[0];
+  }
+
+  function renderMonth(){
+    var s = monthStats(curMonth);
+    $('monthTitle').textContent = monthLabel(curMonth);
+    $('kVisits').textContent = s.visits;
+    $('kUnique').textContent = s.unique;
+    $('kQuality').textContent = s.quality;
+    $('kTier1').textContent = s.tier1;
+    $('kAppt').textContent = Math.round(s.apptPct*100)+'%';
+    $('kSame').textContent = Math.round(s.samePct*100)+'%';
+    var t1n = tier1Docs() || 1, ls = listSize() || 1;
+    $('lUnique').textContent = 'دكاترة/عيادات وحسابات (القائمة ' + ls + ')';
+    $('lTier1').textContent = 'زيارات الطبقة الأولى (الهدف ' + (t1n*3) + ')';
+    setBar('bVisits', s.visits/TARGET.visits);
+    setBar('bUnique', s.unique/(ls*TARGET.coverage));
+    setBar('bQuality', s.quality/TARGET.quality);
+    setBar('bTier1', s.tier1/(t1n*3));
+    setBar('bAppt', s.apptPct);
+    setBar('bSame', s.samePct);
+    var vals = [s.visits, s.unique, s.tier1, s.quality, s.agreed, s.kept, s.sameDay];
+    var names = ['الزيارات','دكاترة/حسابات فريدين','زيارات الطبقة الأولى','زيارات جودة',
+                 'مواعيد متفق عليها','مواعيد اتحققت','تسجيلات في نفس اليوم'];
+    $('summaryLine').textContent = vals.join('\t');
+    var g = $('summaryGrid'); g.innerHTML='';
+    names.forEach(function(n,i){
+      var r = el('div','r');
+      r.appendChild(el('div','c', n));
+      r.appendChild(el('div','c v', String(vals[i])));
+      g.appendChild(r);
+    });
+  }
+  function setBar(id, frac){
+    var b=$(id); if(!b) return;
+    var pct = Math.max(0, Math.min(1, frac||0));
+    b.style.width = Math.round(pct*100)+'%';
+    b.parentNode.classList.toggle('full', pct>=1);
+  }
+
+  function renderHeader(){
+    $('repLine').textContent = ST.rep ? ST.rep + ' · ' + (ST.visits.length) + ' زيارة مسجلة' : 'اختار اسمك من الإعدادات';
+    $('todayPill').textContent = countToday() + ' زيارة النهاردة';
+  }
+
+  function renderLog(){
+    var box=$('logList'); box.innerHTML='';
+    var sl = $('savedLine');
+    if(sl){
+      var all = ST.visits || [];
+      var last = all.slice().sort(function(a,b){ return (b.c||'').localeCompare(a.c||''); })[0];
+      sl.textContent = 'محفوظ على الجهاز: ' + all.length + ' زيارة' +
+        (last ? ' · آخر زيارة: ' + last.name + ' · ' + last.d : '') +
+        ' · ' + (pendingCount() ? pendingCount() + ' لسه ما اتبعتتش' : 'كله اتبعت');
+    }
+    var vs = ST.visits.slice().sort(function(a,b){ return b.c.localeCompare(a.c); }).slice(0,40);
+    if(!vs.length){ box.appendChild(el('div','muted','لسه مفيش زيارات. ابدأ من تاب «زيارة».')); return; }
+    vs.forEach(function(v){
+      var row = el('div','logrow');
+      var left = el('div');
+      left.appendChild(el('div', null, v.name));
+      left.appendChild(el('div','d', v.d + ' · ' + v.kind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') + (v.synced? '' : ' · مش متزامن')));
+      row.appendChild(left);
+      var b = el('button','chip sm','حذف');
+      b.type='button';
+      b.addEventListener('click', function(){
+        ST.visits = ST.visits.filter(function(x){ return x.id!==v.id; });
+        save(ST); renderLog(); renderHeader(); renderMonth(); toast('اتحذفت');
+      });
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+
+  function renderMyList(){
+    var b = $('myList'); if(!b) return;
+    if(!ST.rep){ b.textContent='اختار اسمك الأول.'; return; }
+    b.textContent = myDocs().length + ' دكتور/عيادة + ' + myAccs().length + ' حساب · منهم ' +
+      tier1Docs() + ' في الطبقة الأولى · هدف الطبقة الأولى ' + (tier1Docs()*3) + ' زيارة في الشهر.';
+  }
+  function renderVacant(){
+    var c=$('vacantCard'), tx=$('vacantText'); if(!c||!tx) return;
+    if(!VACANT.length){ c.classList.add('hide'); return; }
+    var parts = VACANT.map(function(v){
+      var ds = DATA.doctors.filter(function(x){ return x.tc===v.code; });
+      var ac = DATA.accounts.filter(function(x){ return x.tc===v.code; });
+      var t1 = ds.filter(function(x){ return x.t; });
+      return v.name + ': ' + ds.length + ' دكتور و' + ac.length + ' حساب، منهم ' + t1.length + ' طبقة أولى، ومفيش مندوب عليهم.';
+    });
+    tx.textContent = parts.join(' ') + ' القوائم دي مش ظاهرة لحد دلوقتي، ومش بتتحسب على حد. أول ما يتعين مندوب على المنطقة، اسمها بيتكتب في مكان واحد والتطبيق بيعرضهاله لوحدها.';
+    c.classList.remove('hide');
+  }
+  function renderRepChips(){
+    var box=$('repChips'); box.innerHTML='';
+    REPS.forEach(function(r){
+      box.appendChild(chipBtn(r, ST.rep===r, function(){
+        ST.rep=r; save(ST); renderRepChips(); renderHeader(); renderMonth(); renderMyList(); renderList();
+        toast('تمام يا ' + r.split(' ')[0]);
+      }, true));
+    });
+  }
+
+  function csv(){
+    var head = ['التاريخ','يوم التسجيل','المندوب','النوع','الاسم','التصنيف','نوع الزيارة','المنتجات','اللي اتطلب','ميعاد الجاي','ميعاد متفق عليه','جودة','ملاحظة'];
+    var rows = [head.join(',')];
+    ST.visits.slice().sort(function(a,b){ return a.d.localeCompare(b.d); }).forEach(function(v){
+      var cells = [v.d, monthKey(v.c)===v.d?'نفس اليوم':'متأخر', v.rep, v.type==='d'?'دكتور':'حساب',
+        v.name, v.meta, v.kind, v.prod.join(' / '), reqLabel(v.req), v.next, v.appt?'أيوه':'لأ',
+        isQuality(v)?'جودة':'عادية', v.note];
+      rows.push(cells.map(function(c){ c=String(c==null?'':c); return /[",\n]/.test(c)? '"'+c.replace(/"/g,'""')+'"' : c; }).join(','));
+    });
+    return '\ufeff' + rows.join('\r\n');
+  }
+  function reqLabel(k){ for(var i=0;i<REQS.length;i++){ if(REQS[i][0]===k) return REQS[i][1]; } return ''; }
+
+  function download(name, text, mime){
+    var blob = new Blob([text], {type: mime||'text/csv;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1200);
+  }
+
+  function storageOk(){
+    try{
+      localStorage.setItem('__probe','1');
+      var v = localStorage.getItem('__probe');
+      localStorage.removeItem('__probe');
+      return v === '1';
+    }catch(e){ return false; }
+  }
+  function renderGate(){
+    var g = $('gate'); if(!g) return;
+    var need = !ST.rep;
+    g.classList.toggle('hide', !need);
+    Array.prototype.forEach.call(document.querySelectorAll('main > section'), function(s){
+      if(need) s.classList.add('hide');
+    });
+    if(!need && curTab) switchTab(curTab);
+    if(need){
+      var box = $('gateChips'); box.innerHTML='';
+      REPS.forEach(function(r){
+        box.appendChild(chipBtn(r, false, function(){
+          ST.rep = r; save(ST); renderGate(); renderRepChips(); renderHeader();
+          renderList(); renderMonth(); renderTarget(); renderLog();
+          toast('تمام يا ' + r.split(' ')[0]);
+        }, true));
+      });
+    }
+    var w = $('storeWarn'); if(w) w.classList.toggle('hide', storageOk());
+  }
+  function applyServerRep(name){
+    if(!name || name === ST.rep) return;
+    if(REPS.indexOf(name) < 0) return;
+    ST.rep = name; save(ST);
+    renderRepChips(); renderHeader(); renderMyList(); renderList(); renderMonth(); renderTarget();
+    toast('الكود ده بتاع ' + name + '، فتحتلك قائمته');
+  }
+  function myTerr(){
+    for(var i=0;i<TERR.length;i++){ if(TERR[i].rep && TERR[i].rep===ST.rep) return TERR[i]; }
+    return null;
+  }
+  function thisMonth(){ return monthKey(ymd(new Date())); }
+  function salesOf(){
+    var mk = thisMonth();
+    var src = (SALES.mode==='sheet') ? (ST.sheetSales||{}) : (ST.sales||{});
+    return src[mk] || {};
+  }
+  function workingDaysLeft(){
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth()+1, 0);
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var n = 0;
+    while(d <= end){
+      var wd = d.getDay();
+      if(wd !== 5 && wd !== 6 && !HOLIDAYS[ymd(d)]) n++;
+      d.setDate(d.getDate()+1);
+    }
+    return n;
+  }
+  function fmt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function renderTarget(){
+    var t = myTerr(), tgt = t && t.target;
+    $('tgtTitle').textContent = 'الهدف والبيع · ' + monthName(thisMonth());
+    if(!ST.rep){ $('tgtRep').textContent = 'اختار اسمك من الإعدادات الأول عشان تشوف هدفك.'; }
+    else if(!tgt){ $('tgtRep').textContent = 'منطقتك مش في ملف الهدف. قول للمدير.'; }
+    else { $('tgtRep').textContent = ST.rep + ' · ' + t.name; }
+    if(!ST.rep || !tgt){
+      ['tPct','tLeft','tDays','tDaily'].forEach(function(id){ $(id).textContent = '—'; });
+      $('tPctBar').style.width = '0%';
+      $('tgtHint').textContent = '';
+      $('tgtRows').innerHTML = '';
+      $('salesManual').classList.add('hide'); $('salesSheet').classList.add('hide');
+      $('salesNote').textContent = '—';
+      return;
+    }
+    var sold = salesOf();
+    var store = (SALES.mode==='sheet') ? (ST.sheetSales||{}) : (ST.sales||{});
+    var hasSales = !!store[thisMonth()];
+    var tSum = 0, sSum = 0;
+    PRODUCTS.forEach(function(p){ tSum += (tgt[p.k]||0); sSum += (sold[p.k]||0); });
+    var pct = tSum ? sSum/tSum : 0;
+    var left = Math.max(0, tSum - sSum);
+    var days = workingDaysLeft();
+    var daily = days ? Math.ceil(left/days) : left;
+    $('tPct').textContent = Math.round(pct*100) + '%';
+    $('tPctBar').style.width = Math.min(100, Math.round(pct*100)) + '%';
+    $('tLeft').textContent = fmt(left);
+    $('tDays').textContent = days;
+    $('tDaily').textContent = fmt(daily);
+    var ex = (ST.sheetExtra || {})[thisMonth()];
+    var ml = $('moneyLine');
+    if(ml){
+      if(ex && (ex.value || ex.score)){
+        ml.classList.remove('hide');
+        ml.textContent = 'بالقيمة: ' + fmt(ex.value) + ' ج.م · السكور: ' + Math.round(ex.score) + ' من 100';
+      } else { ml.classList.add('hide'); }
+    }
+    if(!hasSales){
+      $('tgtHint').textContent = 'مفيش بيع مسجل ليك الشهر ده لسه. هدفك ' + fmt(tSum) + ' علبة على ' + days + ' يوم شغل.';
+    } else {
+      $('tgtHint').textContent = left > 0
+        ? 'فاضل ' + fmt(left) + ' علبة على ' + days + ' يوم شغل، يعني ' + fmt(daily) + ' علبة في اليوم. الهدف ' + fmt(tSum) + ' والبيع ' + fmt(sSum) + '.'
+        : 'خلصت هدف الشهر: ' + fmt(sSum) + ' من ' + fmt(tSum) + '.';
+    }
+    var rows = '';
+    PRODUCTS.forEach(function(p){
+      var tg = tgt[p.k]||0, sd = sold[p.k]||0, gap = Math.max(0, tg-sd);
+      var p2 = tg ? Math.min(100, Math.round(sd/tg*100)) : 0;
+      rows += '<div class="tgtrow"><div><div class="n">' + p.n + '</div>' +
+        '<div class="m">الهدف ' + fmt(tg) + ' · اتباع ' + fmt(sd) + ' · فاضل ' + fmt(gap) + '</div>' +
+        '<div class="mini' + (p2<50?' low':'') + '"><i style="width:' + p2 + '%"></i></div></div>' +
+        '<div class="v">' + p2 + '%<small>' + fmt(gap) + ' علبة</small></div></div>';
+    });
+    $('tgtRows').innerHTML = rows;
+    if(SALES.mode==='sheet'){
+      $('salesManual').classList.add('hide');
+      $('salesSheet').classList.remove('hide');
+      $('salesNote').textContent = 'البيع بييجي من تقرير الموزع عن طريق شيت المدير، مش بيتكتب هنا. ' +
+        (hasSales ? 'الأرقام اللي فوق مقروءة من الشيت.' : 'لسه مفيش بيع متسجل ليك الشهر ده.');
+    } else {
+      $('salesSheet').classList.add('hide');
+      $('salesManual').classList.remove('hide');
+      $('salesNote').textContent = 'اكتب اللي في تقرير الموزع لشهر ' + monthName(thisMonth()) + '، بالأرقام من غير علامات. بيتحفظ على الموبايل.';
+      var g = $('saleInputs');
+      if(!g.dataset.built){
+        var h = '';
+        PRODUCTS.forEach(function(p){
+          h += '<label for="sale-' + p.k + '">' + p.n + '</label>' +
+               '<input id="sale-' + p.k + '" type="number" inputmode="numeric" min="0" value="">';
+        });
+        g.innerHTML = h; g.dataset.built = '1';
+      }
+      PRODUCTS.forEach(function(p){
+        var el = $('sale-' + p.k);
+        if(el) el.value = (sold[p.k] || '');
+      });
+    }
+  }
+  function monthName(mk){
+    var names = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var i = parseInt(String(mk).slice(5,7),10) - 1;
+    return names[i] || mk;
+  }
+  function saveSalesNow(){
+    var mk = thisMonth(), o = {};
+    PRODUCTS.forEach(function(p){
+      var v = parseInt(($('sale-' + p.k)||{}).value || '0', 10);
+      o[p.k] = isNaN(v) ? 0 : v;
+    });
+    ST.sales = ST.sales || {};
+    ST.sales[mk] = o;
+    save(ST); renderTarget(); toast('البيع اتحفظ ✓');
+  }
+  var lastRead = 0;
+  function refreshSales(quiet){
+    if(!SALES.url || !SALES.token){ if(!quiet) toast('مصدر البيع من الشيت مش متظبط'); return; }
+    if(!ST.rep){ if(!quiet) toast('اختار اسمك الأول'); return; }
+    var now = Date.now();
+    if(quiet && now - lastRead < 60000) return;
+    lastRead = now;
+    var mk = thisMonth();
+    var u = SALES.url + '?token=' + encodeURIComponent(SALES.token) + '&month=' + mk + '&rep=' + encodeURIComponent(ST.rep);
+    if(!quiet) toast('بيقرا من الشيت...');
+    fetch(u).then(function(r){ return r.json(); }).then(function(res){
+      if(res && res.ok){
+        if(res.rep) applyServerRep(res.rep);
+        ST.sheetSales = ST.sheetSales || {};
+        ST.sheetSales[mk] = res.found === false ? {} : (res.sales || {});
+        ST.sheetExtra = ST.sheetExtra || {};
+        ST.sheetExtra[mk] = {value: res.value || 0, score: res.score || 0, boxes: res.boxes || 0};
+        save(ST); renderTarget(); if(!quiet) toast(res.found === false ? 'مفيش صف ليك الشهر ده في الشيت' : 'اتحدث من الشيت ✓');
+      } else if(!quiet) { toast('الشيت رفض: ' + ((res && res.error) || 'خطأ')); }
+    }).catch(function(){ if(!quiet) toast('مش عارف يوصل للشيت'); });
+  }
+  $('saveSales').addEventListener('click', saveSalesNow);
+  $('refreshSales').addEventListener('click', refreshSales);
+
+  function teamRange(){
+    var f = ($('mgrFrom')||{}).value || '';
+    var t2 = ($('mgrTo')||{}).value || '';
+    return {from:f, to:t2};
+  }
+  function teamCounts(rows){
+    var by = {};
+    rows.forEach(function(r){
+      var k = r.rep || 'من غير اسم';
+      by[k] = by[k] || {n:0, uniq:{}, last:''};
+      by[k].n++;
+      by[k].uniq[r.name] = 1;
+      if(r.d > by[k].last) by[k].last = r.d;
+    });
+    return by;
+  }
+  function renderTeam(){
+    if(ROLE !== 'manager') return;
+    var setup = $('mgrSetup');
+    if(setup) setup.classList.toggle('hide', !!MANAGER.url);
+    var box = $('mgrCounts'), list = $('mgrList'), st = $('mgrState');
+    var rows = TEAM.rows || [];
+    var by = teamCounts(rows);
+    var html = '';
+    var reps = REPS.slice();
+    Object.keys(by).forEach(function(k){ if(reps.indexOf(k) < 0) reps.push(k); });
+    reps.forEach(function(name){
+      var c = by[name];
+      if(!c && TEAM.rep && TEAM.rep !== name) return;
+      html += '<div class="tgtrow"><div><div class="n">' + name + '</div>' +
+        '<div class="m">' + (c ? (Object.keys(c.uniq).length + ' دكتور/حساب مختلف · آخر زيارة ' + (c.last || '—')) : 'مفيش زيارات في الفترة دي') + '</div></div>' +
+        '<div class="v">' + (c ? c.n : 0) + '<small>زيارة</small></div></div>';
+    });
+    box.innerHTML = html;
+    var shown = rows.filter(function(r){ return !TEAM.rep || r.rep === TEAM.rep; });
+    if(!shown.length){
+      list.innerHTML = '<div class="muted">مفيش زيارات في الفترة دي.</div>';
+    } else {
+      list.innerHTML = shown.map(function(r){
+        return '<div class="logrow"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span></div>' +
+          '<div class="d">' + r.d + ' · ' + (r.kind || '') + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div></div>' +
+          '<div class="d">' + (r.at || '') + '</div></div>';
+      }).join('');
+    }
+    if(st) st.textContent = TEAM.msg || (rows.length + ' زيارة في الفترة دي');
+  }
+  function teamLoad(quiet){
+    if(!MANAGER.url){ renderTeam(); return; }
+    var rg = teamRange();
+    var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) +
+      (rg.from ? '&from=' + rg.from : '') + (rg.to ? '&to=' + rg.to : '');
+    TEAM.msg = 'بيقرا...';
+    renderTeam();
+    fetch(u).then(function(r){ return r.json(); }).then(function(res){
+      if(res && res.ok){ TEAM.rows = res.rows || []; TEAM.msg = ''; }
+      else { TEAM.msg = 'السكريبت رفض: ' + ((res && res.error) || 'خطأ'); }
+      renderTeam();
+    }).catch(function(){ TEAM.msg = 'مش عارف يوصل للسكريبت'; renderTeam(); });
+  }
+  function renderTeamChips(){
+    var box = $('mgrReps'); if(!box) return;
+    box.innerHTML = '';
+    var opts = [''].concat(REPS);
+    opts.forEach(function(name){
+      var label = name || 'الكل';
+      box.appendChild(chipBtn(label, TEAM.rep === name, function(){
+        TEAM.rep = name; renderTeamChips(); renderTeam();
+      }, true));
+    });
+  }
+  var TEAM = {rows: [], rep: '', msg: ''};
+
+  var curTab = 'new';
+  function switchTab(t){
+    curTab = t;
+    ['new','log','target','month','set'].forEach(function(x){
+      $('tab-'+x).classList.toggle('hide', x!==t);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function(b){
+      if(b.dataset.tab===t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    });
+    if(t==='log') renderLog();
+    if(t==='month') renderMonth();
+    if(t==='target'){ renderTarget(); if(SALES.mode==='sheet') refreshSales(true); }
+    window.scrollTo(0,0);
+  }
+
+  // ---------- wiring ----------
+  $('modeDocs').addEventListener('click', function(){ mode='d'; $('modeDocs').setAttribute('aria-pressed','true'); $('modeAccs').setAttribute('aria-pressed','false'); renderList(); });
+  $('modeAccs').addEventListener('click', function(){ mode='a'; $('modeAccs').setAttribute('aria-pressed','true'); $('modeDocs').setAttribute('aria-pressed','false'); renderList(); });
+  $('q').addEventListener('input', renderList);
+  $('saveBtn').addEventListener('click', saveVisit);
+  $('prevM').addEventListener('click', function(){ shiftMonth(-1); });
+  $('nextM').addEventListener('click', function(){ shiftMonth(1); });
+  function shiftMonth(n){
+    var p = curMonth.split('-'); var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1+n, 1);
+    curMonth = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    renderMonth();
+  }
+  $('copyBtn').addEventListener('click', function(){
+    var t = $('summaryLine').textContent;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ toast('اتنسخ ✓ الصقه في صف المندوب'); },
+        function(){ fallbackCopy(t); });
+    } else fallbackCopy(t);
+  });
+  function fallbackCopy(t){
+    var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('اتنسخ ✓'); }catch(e){ toast('منسخش، اختار السطر بصباعك'); }
+    ta.remove();
+  }
+  $('waBtn').addEventListener('click', function(){
+    var s2 = monthStats(curMonth);
+    var t = 'زيارات ' + monthLabel(curMonth) + ' · ' + (ST.rep||'') +
+      '\nالزيارات: ' + s2.visits + '\nدكاترة/حسابات فريدين: ' + s2.unique +
+      '\nالطبقة الأولى: ' + s2.tier1 + '\nجودة: ' + s2.quality +
+      '\nمواعيد متفق عليها: ' + s2.agreed + '\nمواعيد اتحققت: ' + s2.kept +
+      '\nتسجيل في نفس اليوم: ' + s2.sameDay;
+    window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+  });
+  $('csvBtn').addEventListener('click', function(){
+    download('visits-' + (ST.rep||'rep').replace(/\s+/g,'-') + '-' + curMonth + '.csv', csv());
+  });
+  function renderSyncBtn(){
+    var b = $('syncState'); if(!b) return;
+    if(!SYNC.url || !SYNC.token){ b.textContent = 'المزامنة مش متظبطة. كل زيارة محفوظة على الموبايل ومش بتضيع.'; return; }
+    var p = pendingCount();
+    b.textContent = p ? (p + ' زيارة لسه ما اتزامنتش. هتتبعت لوحدها أول ما يبقى فيه نت.') : 'كل الزيارات اتزامنت ✓';
+  }
+  $('syncBtn').addEventListener('click', function(){ syncNow(false); renderSyncBtn(); });
+  window.addEventListener('online', function(){ syncNow(true); renderSyncBtn(); });
+  setInterval(function(){ if(pendingCount()) syncNow(true); }, 60000);
+  $('backupBtn').addEventListener('click', function(){
+    download('backup-' + (ST.rep||'rep').replace(/\s+/g,'-') + '.json', JSON.stringify(ST), 'application/json');
+  });
+  $('restoreBtn').addEventListener('click', function(){
+    $('restoreText').classList.toggle('hide'); $('doRestore').classList.toggle('hide');
+  });
+  $('doRestore').addEventListener('click', function(){
+    try{
+      var obj = JSON.parse($('restoreText').value);
+      if(!obj || !Array.isArray(obj.visits)) throw new Error('bad');
+      ST = {rep: obj.rep||ST.rep, visits: obj.visits, sales:ST.sales||{}, sheetSales:ST.sheetSales||{}}; save(ST);
+      renderHeader(); renderRepChips(); renderMonth(); renderLog(); toast('اترجع ✓');
+      $('restoreText').classList.add('hide'); $('doRestore').classList.add('hide');
+    }catch(e){ toast('النسخة مش مقروءة'); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('nav button'), function(b){
+    b.addEventListener('click', function(){ switchTab(b.dataset.tab); });
+  });
+
+  renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList();
+  renderHeader(); renderRepChips(); renderVacant(); renderGate(); renderMonth(); renderTarget(); renderLog(); renderMyList(); renderSyncBtn();
+  if(SYNC.url) syncNow(true);
+
+  if(ROLE === 'manager'){
+    document.querySelector('nav').classList.add('hide');
+    document.querySelector('header h1').textContent = 'متابعة الفريق · Ortho_4';
+    document.getElementById('gate').classList.add('hide');
+    Array.prototype.forEach.call(document.querySelectorAll('main > section'), function(s){ s.classList.add('hide'); });
+    $('tab-team').classList.remove('hide');
+    $('repLine').textContent = 'خالد عبد الرحمن · المدير';
+    $('todayPill').textContent = 'متابعة';
+    MANAGER.url = localStorage.getItem('copad_mgr_url') || '';
+    var mf = $('mgrFrom'), mt = $('mgrTo');
+    if(mf && !mf.value){ var n = new Date(); mf.value = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-01'; }
+    if(mt && !mt.value){ var n2 = new Date(); mt.value = n2.getFullYear() + '-' + String(n2.getMonth()+1).padStart(2,'0') + '-' + String(n2.getDate()).padStart(2,'0'); }
+    renderTeamChips(); renderTeam(); teamLoad(true);
+    $('mgrRefresh').addEventListener('click', function(){ teamLoad(false); });
+    $('mgrSave').addEventListener('click', function(){
+      var v = (($('mgrUrl')||{}).value||'').trim();
+      if(v.indexOf('http') !== 0){ toast('اللينك لازم يبدأ بـ https'); return; }
+      MANAGER.url = v; localStorage.setItem('copad_mgr_url', v); renderTeam(); teamLoad(false);
+    });
+    if(mf) mf.addEventListener('change', function(){ teamLoad(false); });
+    if(mt) mt.addEventListener('change', function(){ teamLoad(false); });
+  }
+
+
+})();
+</script>
+</body>
+</html>
