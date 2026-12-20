@@ -526,7 +526,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1831';
+  var BUILD = '1832';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1580,7 +1580,7 @@ ol.steps li{margin-bottom:7px}
     var d = mplanDay();
     var today = todayYmd();
     var isFuture = d > today, isPast = d < today;
-    var h = '<div class="crh"><span>خطة اليوم</span><span class="pill" style="background:var(--lite);color:var(--mid)">' +
+    var h = '<div class="crh"><span>خطة اليوم' + (rep ? ' · ' + esc(rep) : '') + '</span><span class="pill" style="background:var(--lite);color:var(--mid)">' +
       (isFuture ? 'لسه جاي' : (isPast ? 'يوم فات' : 'النهاردة')) + '</span>' +
       '<span style="font-size:10.5px;color:var(--mid);opacity:.75">نسخة ' + BUILD + '</span></div>' +
       '<div class="daybar"><button class="chip sm" id="mpPrev">‹</button>' +
@@ -1725,7 +1725,7 @@ ol.steps li{margin-bottom:7px}
     var docs = L.doctors || [], accs = L.accounts || [], phs = L.pharmacies || [];
     $('mgrListCount').textContent = docs.length + ' دكتور · ' + accs.length + ' حساب · ' + phs.length + ' صيدلية'
       + ' · ' + (L.rep ? L.rep : 'شاغر') + ' · ' + (L.brick || '');
-    renderMgrPlan(L.rep || '');
+    renderMgrPlan(TEAM.rep || L.rep || '');
     renderTopBox();
 
     var q = (MLIST.q || '').trim();
@@ -2090,6 +2090,7 @@ ol.steps li{margin-bottom:7px}
       var label = name || 'الكل';
       box.appendChild(chipBtn(label, TEAM.rep === name, function(){
         TEAM.rep = name; renderTeamChips(); renderTeam();
+        renderMgrPlan(TEAM.rep || (PLANLISTS[MLIST.key] && PLANLISTS[MLIST.key].rep) || '');
       }, true));
     });
   }
