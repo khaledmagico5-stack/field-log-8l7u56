@@ -1326,11 +1326,15 @@ ol.steps li{margin-bottom:7px}
     box.innerHTML = h;
     mplanBind();
   }
+  var mplanT = null;
   function mplanEnsureRange(){
     var d = mplanDay(), f = $('mgrFrom'), t = $('mgrTo'), changed = false;
     if(f && f.value && d < f.value){ f.value = d; changed = true; }
     if(t && t.value && d > t.value){ t.value = d; changed = true; }
-    if(changed) teamLoad(true);
+    if(changed){
+      clearTimeout(mplanT);
+      mplanT = setTimeout(function(){ teamLoad(true); }, 400);
+    }
   }
   function mplanBind(){
     var p = $('mpPrev'), n = $('mpNext'), t = $('mpToday');
