@@ -110,6 +110,7 @@ ol.steps li{margin-bottom:7px}
 .mkchip.on.end{background:var(--warn);border-color:var(--warn);color:#3b2b00}
 .mkchip.on.pm{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .mktimein{border:1px solid var(--mid);background:#fff;color:var(--mid);border-radius:999px;padding:4px 8px;font-size:12px;font-weight:700;font-family:inherit;min-width:92px;height:30px}
+.mktimesel{border:1px solid var(--mid);background:#fff;color:var(--mid);border-radius:999px;padding:3px 6px;font-size:12.5px;font-weight:700;font-family:inherit;height:30px;-webkit-appearance:none;appearance:none;text-align:center}
 .planrow:last-child{border-bottom:0}
 .planrow .mk{width:23px;height:23px;border-radius:999px;border:1px solid var(--line);display:inline-flex;
   align-items:center;justify-content:center;font-size:13px;flex:0 0 auto;color:var(--ink2);background:#fff}
@@ -528,7 +529,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1840';
+  var BUILD = '1841';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -770,28 +771,51 @@ ol.steps li{margin-bottom:7px}
       var isOn = !!wantMark && (e.mark === wantMark);
       var line = el('div', 'mkline');
       if(wantMark){
-        var bMk = el('button', 'mkchip' + (isOn ? (isPMRow ? ' on pm' : ' on') : ''), isPMRow ? 'PM' : 'AM');
+        var merLbl = isPMRow ? 'PM' : 'AM';
+        var tval = e.startTime || (isPMRow ? '13:30' : '09:00');
+        var bMk = el('button', 'mkchip' + (isOn ? (isPMRow ? ' on pm' : ' on') : ''), isOn ? (merLbl + ' ' + label12(tval)) : merLbl);
         bMk.setAttribute('aria-label', isPMRow ? 'ستارت بعد الضهر' : 'ستارت الصبح');
         bMk.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isOn ? '' : wantMark); });
         line.appendChild(bMk);
         if(isOn){
-          var tin = document.createElement('input');
-          tin.type = 'time';
-          tin.className = 'mktimein';
-          tin.value = e.startTime || (isPMRow ? '13:30' : '09:00');
-          tin.setAttribute('aria-label', isPMRow ? 'وقت PM' : 'وقت AM');
-          tin.addEventListener('click', function(ev){ ev.stopPropagation(); });
-          tin.addEventListener('change', function(ev){
+          var cur = time12(tval);
+          var hSel = document.createElement('select');
+          hSel.className = 'mktimesel';
+          hSel.setAttribute('aria-label', 'الساعة');
+          for(var hh = 1; hh <= 12; hh++){
+            var oh = document.createElement('option');
+            oh.value = String(hh); oh.textContent = String(hh);
+            if(hh === cur.h) oh.selected = true;
+            hSel.appendChild(oh);
+          }
+          var mSel = document.createElement('select');
+          mSel.className = 'mktimesel';
+          mSel.setAttribute('aria-label', 'الدقايق');
+          var mins = [];
+          for(var mm = 0; mm < 60; mm += 5) mins.push(mm);
+          if(mins.indexOf(cur.m) < 0){ mins.push(cur.m); mins.sort(function(a, b){ return a - b; }); }
+          mins.forEach(function(v2){
+            var om = document.createElement('option');
+            om.value = ('0' + v2).slice(-2); om.textContent = ('0' + v2).slice(-2);
+            if(v2 === cur.m) om.selected = true;
+            mSel.appendChild(om);
+          });
+          var applyTime = function(ev){
             ev.stopPropagation();
-            var v = tin.value || (isPMRow ? '13:30' : '09:00');
+            var v = time24(Number(hSel.value), Number(mSel.value), merLbl);
             if(v === e.startTime){ return; }
             e.startTime = v;
             ST.planDirty = ST.planDirty || {};
             ST.planDirty[day] = true;
             save(ST); renderPlan(); syncNow(true);
-            toast((isPMRow ? 'وقت PM ' : 'وقت AM ') + e.startTime);
-          });
-          line.appendChild(tin);
+            toast(merLbl + ' ' + label12(v));
+          };
+          hSel.addEventListener('change', applyTime);
+          mSel.addEventListener('change', applyTime);
+          hSel.addEventListener('click', function(ev){ ev.stopPropagation(); });
+          mSel.addEventListener('click', function(ev){ ev.stopPropagation(); });
+          line.appendChild(hSel);
+          line.appendChild(mSel);
         }
       }
       if(wantMark) row.appendChild(line);
@@ -888,6 +912,19 @@ ol.steps li{margin-bottom:7px}
     toast(list.length ? ('الخطة اتحفظت ✓ ' + list.length + ' هدف') : 'اتمسحت الخطة');
     syncNow(true);
   }
+  function time12(v){
+    var p = String(v || '').split(':');
+    var H = Number(p[0]), M = Number(p[1]);
+    if(isNaN(H)) H = 9;
+    if(isNaN(M)) M = 0;
+    var h = H % 12; if(h === 0) h = 12;
+    return {h: h, m: M, mer: (H >= 12 ? 'PM' : 'AM')};
+  }
+  function time24(h, m, mer){
+    var H = (Number(h) % 12) + (mer === 'PM' ? 12 : 0);
+    return ('0' + H).slice(-2) + ':' + ('0' + Number(m)).slice(-2);
+  }
+  function label12(v){ var t = time12(v); return t.h + ':' + ('0' + t.m).slice(-2); }
   function planMarkForType(t){ return t === 'a' ? 'startAM' : (t === 'd' ? 'startPM' : ''); }
   function normalizePlanMarks(st){
     var changed = false;
@@ -1555,10 +1592,12 @@ ol.steps li{margin-bottom:7px}
   function mgrMarkBadge(marks, n){
     var m = marks[normName(n)];
     if(!m) return '';
-    function hm(t){ var a = String(t || '').split(':'); return a.length === 2 ? (Number(a[0]) * 60 + Number(a[1])) : -1; }
-    function fits(mark, t){ var v = hm(t); if(v < 0) return false; return mark === 'startPM' ? v >= 720 : v < 720; }
-    if(m.mark === 'startAM' || m.mark === 'start') return ' <span class="mktag start">AM' + (fits('startAM', m.startTime) ? ' ' + esc(m.startTime) : '') + '</span>';
-    if(m.mark === 'startPM') return ' <span class="mktag start pm">PM' + (fits('startPM', m.startTime) ? ' ' + esc(m.startTime) : '') + '</span>';
+    if(m.startTime){
+      var t = time12(m.startTime);
+      return ' <span class="mktag start' + (t.mer === 'PM' ? ' pm' : '') + '">' + t.mer + ' ' + label12(m.startTime) + '</span>';
+    }
+    if(m.mark === 'startPM') return ' <span class="mktag start pm">PM</span>';
+    if(m.mark === 'startAM' || m.mark === 'start') return ' <span class="mktag start">AM</span>';
     return '';
   }
   function mplanLabel(d){
