@@ -526,7 +526,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1833';
+  var BUILD = '1834';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1725,7 +1725,7 @@ ol.steps li{margin-bottom:7px}
     var docs = L.doctors || [], accs = L.accounts || [], phs = L.pharmacies || [];
     $('mgrListCount').textContent = docs.length + ' دكتور · ' + accs.length + ' حساب · ' + phs.length + ' صيدلية'
       + ' · ' + (L.rep ? L.rep : 'شاغر') + ' · ' + (L.brick || '');
-    renderMgrPlan(TEAM.rep || L.rep || '');
+    renderMgrPlan(L.rep || '');
     renderTopBox();
 
     var q = (MLIST.q || '').trim();
@@ -2090,7 +2090,6 @@ ol.steps li{margin-bottom:7px}
       var label = name || 'الكل';
       box.appendChild(chipBtn(label, TEAM.rep === name, function(){
         TEAM.rep = name; renderTeamChips(); renderTeam();
-        renderMgrPlan(TEAM.rep || (PLANLISTS[MLIST.key] && PLANLISTS[MLIST.key].rep) || '');
       }, true));
     });
   }
