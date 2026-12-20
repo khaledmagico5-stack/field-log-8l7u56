@@ -400,7 +400,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1643';
+  var BUILD = '1645';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
   // لو اتحول لـ sheet، بيتحط هنا لينك القراءة والتوكن، والشاشة نفسها مش بتتغير.
@@ -1337,6 +1337,7 @@ ol.steps li{margin-bottom:7px}
     if(f && f.value && d < f.value){ f.value = d; changed = true; }
     if(t && t.value && d > t.value){ t.value = d; changed = true; }
     if(changed){
+      TEAM.loading = true;
       clearTimeout(mplanT);
       mplanT = setTimeout(function(){ teamLoad(true); }, 400);
     }
