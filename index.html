@@ -58,9 +58,10 @@ nav button .ic{font-size:19px;line-height:1}
 nav button[aria-current="page"]{color:var(--dark);font-weight:700}
 body.rep{padding-right:84px;padding-bottom:12px}
 body.rep nav{top:64px;bottom:0;left:auto;width:84px;border-top:0;border-left:1px solid var(--line);
-  flex-direction:column;justify-content:flex-start;gap:7px;padding:8px 5px;overflow-y:auto}
-body.rep nav button{width:100%;min-width:0;padding:10px 2px;border:1px solid var(--line);border-radius:12px;
-  background:#fff;color:var(--ink);font-size:11.5px;font-weight:700;gap:4px;line-height:1.25}
+  flex-direction:column;justify-content:flex-start;gap:6px;padding:8px 5px;
+  overflow-y:auto;-webkit-overflow-scrolling:touch}
+body.rep nav button{width:100%;min-width:0;flex:0 0 auto;padding:8px 2px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;color:var(--ink);font-size:11px;font-weight:700;gap:3px;line-height:1.2}
 body.rep nav button .ic{font-size:18px}
 body.rep nav button[aria-current="page"]{background:var(--mid);color:#fff;border-color:var(--mid)}
 body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
@@ -178,7 +179,7 @@ ol.steps li{margin-bottom:7px}
     </div>
   </div>
   <!-- NEW VISIT -->
-  <section id="tab-new">
+  <section id="tab-plan" class="hide">
     <div class="card" id="planCard">
       <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <h2 style="margin:0">خطة اليوم</h2>
@@ -200,6 +201,9 @@ ol.steps li{margin-bottom:7px}
         <button class="ghost" id="pCancel">إلغاء</button>
       </div>
     </div>
+  </section>
+
+  <section id="tab-lists" class="hide">
     <div class="card">
       <h2>مين اللي هتزوره؟</h2>
       <input type="search" id="q" placeholder="اكتب اسم الدكتور أو الحساب" autocomplete="off">
@@ -209,6 +213,14 @@ ol.steps li{margin-bottom:7px}
         <button class="chip sm" id="modePharms" aria-pressed="false">الصيدليات (0)</button>
       </div>
       <div class="list" id="list"></div>
+    </div>
+  </section>
+
+  <section id="tab-new">
+    <div class="card" id="pickHint">
+      <h2>تسجيل زيارة</h2>
+      <div class="muted" id="pickHintText" style="margin-top:6px">اختار الدكتور أو الحساب من «القوايم» الأول، وبعدها الزيارة بتتسجل هنا.</div>
+      <button class="primary" id="goLists" style="margin-top:10px">افتح القوايم</button>
     </div>
 
     <div id="formWrap" class="hide">
@@ -257,6 +269,24 @@ ol.steps li{margin-bottom:7px}
   <!-- MONTH -->
   <section id="tab-target" class="hide">
     <div class="card">
+      <h2 id="tgTitle">التارجت</h2>
+      <div class="muted" id="tgRep">اختار اسمك الأول.</div>
+      <div class="kpi" style="margin-top:12px">
+        <div class="box"><div class="num" id="tgBox">—</div><div class="lbl">علبة هدف الشهر</div></div>
+        <div class="box"><div class="num" id="tgVal">—</div><div class="lbl">جنيه هدف الشهر</div></div>
+      </div>
+      <div class="muted" id="tgNote" style="margin-top:10px">—</div>
+    </div>
+
+    <div class="card">
+      <h2>التارجت بالمنتج</h2>
+      <div class="muted">الهدف الشهري لكل منتج من ملف هدف 2027.</div>
+      <div id="tgProdRows" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <section id="tab-sale" class="hide">
+    <div class="card">
       <h2 id="tgtTitle">الهدف والبيع</h2>
       <div class="muted" id="tgtRep">اختار اسمك الأول.</div>
       <div class="kpi" style="margin-top:12px">
@@ -270,8 +300,8 @@ ol.steps li{margin-bottom:7px}
     </div>
 
     <div class="card">
-      <h2>الهدف بالمنتج</h2>
-      <div class="muted">الهدف الشهري لكل منتج من ملف هدف 2027، والبيع جنبه.</div>
+      <h2>البيع بالمنتج</h2>
+      <div class="muted">اللي اتباع من كل منتج، والهدف جنبه للمقارنة.</div>
       <div id="tgtRows" style="margin-top:6px"></div>
     </div>
 
@@ -468,8 +498,11 @@ ol.steps li{margin-bottom:7px}
 
 <nav id="repRail">
   <button data-tab="new" aria-current="page"><span class="ic">＋</span>زيارة</button>
-  <button data-tab="log"><span class="ic">☰</span>سجلّي</button>
-  <button data-tab="target"><span class="ic">▣</span>الهدف</button>
+  <button data-tab="lists"><span class="ic">☷</span>القوايم</button>
+  <button data-tab="plan"><span class="ic">▦</span>البلان</button>
+  <button data-tab="target"><span class="ic">▣</span>تارجت</button>
+  <button data-tab="sale"><span class="ic">◈</span>بيع</button>
+  <button data-tab="log"><span class="ic">☰</span>سجلي</button>
   <button data-tab="month"><span class="ic">▤</span>الشهر</button>
   <button data-tab="set"><span class="ic">⚙</span>الإعدادات</button>
 </nav>
@@ -485,7 +518,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1802';
+  var BUILD = '1820';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -908,12 +941,15 @@ ol.steps li{margin-bottom:7px}
     if(type==='p'){ kind = 'زيارة صيدلية'; renderKinds(); }
     $('formWrap').classList.remove('hide');
     $('saveBtn').disabled = false;
-    $('formWrap').scrollIntoView({behavior:'smooth', block:'start'});
+    var ph = $('pickHint'); if(ph) ph.classList.add('hide');
+    switchTab('new');
+    setTimeout(function(){ $('formWrap').scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
   }
 
   function resetForm(){
     sel=null; kind=KINDS[0]; prods=[]; req='none'; nextDays=0; appt=0;
     $('note').value=''; $('q').value=''; $('formWrap').classList.add('hide'); $('saveBtn').disabled=true;
+    var ph2 = $('pickHint'); if(ph2) ph2.classList.remove('hide');
     renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderPlan();
   }
 
@@ -1188,6 +1224,65 @@ ol.steps li{margin-bottom:7px}
     return n;
   }
   function fmt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  var tgFetching = false;
+  function fetchTargetValue(){
+    if(tgFetching || !ST.rep || !SALES.url || !SALES.token) return;
+    tgFetching = true;
+    var mk = thisMonth();
+    var u = SALES.url + '?action=score&token=' + encodeURIComponent(SALES.token) +
+      '&rep=' + encodeURIComponent(ST.rep) + '&month=' + mk + '&_=' + Date.now();
+    fetch(u, {cache: 'no-store'}).then(function(r){ return r.text(); }).then(function(txt){
+      var res = null;
+      try{ res = JSON.parse(txt); }catch(e){ res = null; }
+      if(res && res.ok){
+        ST.sheetExtra = ST.sheetExtra || {};
+        ST.sheetExtra[mk] = ST.sheetExtra[mk] || {value: 0, score: 0, boxes: 0};
+        ST.sheetExtra[mk].targetValue = res.targetValue || 0;
+        ST.sheetExtra[mk].targetBoxes = res.targetBoxes || 0;
+        save(ST);
+        renderTargetOnly();
+      }
+    }).catch(function(){}).then(function(){ tgFetching = false; });
+  }
+  function renderTargetOnly(){
+    var t = myTerr(), tgt = t && t.target;
+    var repEl = $('tgRep'), boxEl = $('tgBox'), valEl = $('tgVal'), rowsEl = $('tgProdRows'), noteEl = $('tgNote');
+    var ti = $('tgTitle'); if(ti) ti.textContent = 'التارجت · ' + monthName(thisMonth());
+    var ex = (ST.sheetExtra || {})[thisMonth()];
+    if(!ST.rep){
+      if(repEl) repEl.textContent = 'اختار اسمك من الإعدادات الأول عشان تشوف تارجتك.';
+      ['tgBox','tgVal'].forEach(function(id){ if($(id)) $(id).textContent = '—'; });
+      if(rowsEl) rowsEl.innerHTML = '';
+      if(noteEl) noteEl.textContent = '—';
+      return;
+    }
+    if(!tgt){
+      if(repEl) repEl.textContent = ST.rep + ' · منطقتك مش في ملف الهدف. قول للمدير.';
+      ['tgBox','tgVal'].forEach(function(id){ if($(id)) $(id).textContent = '—'; });
+      if(rowsEl) rowsEl.innerHTML = '';
+      if(noteEl) noteEl.textContent = '—';
+      return;
+    }
+    if(repEl) repEl.textContent = ST.rep + ' · ' + t.name;
+    var sum = 0;
+    PRODUCTS.forEach(function(p){ sum += Number(tgt[p.k]) || 0; });
+    if(boxEl) boxEl.textContent = fmt(sum);
+    var tv = (ex && ex.targetValue) ? ex.targetValue : 0;
+    if(valEl) valEl.textContent = tv ? fmt(tv) : '—';
+    if(rowsEl){
+      rowsEl.innerHTML = PRODUCTS.map(function(p){
+        var b = Number(tgt[p.k]) || 0;
+        var pct = sum ? Math.round(b / sum * 100) : 0;
+        return '<div class="tgtrow"><div><div class="n">' + p.n + '</div>' +
+          '<div class="mini"><i style="width:' + Math.min(100, pct) + '%"></i></div></div>' +
+          '<div class="v">' + fmt(b) + '<small>علبة</small></div></div>';
+      }).join('');
+    }
+    if(noteEl) noteEl.textContent = tv
+      ? 'العلب من ملف أهداف المناطق، والقيمة من تاب «التارجت» في الشيت.'
+      : 'العلب من ملف أهداف المناطق. القيمة بتظهر لما الشيت يتقرا.';
+    if(!tv) fetchTargetValue();
+  }
   function renderTarget(){
     var t = myTerr(), tgt = t && t.target;
     $('tgtTitle').textContent = 'الهدف والبيع · ' + monthName(thisMonth());
@@ -1297,8 +1392,9 @@ ol.steps li{margin-bottom:7px}
         ST.sheetSales = ST.sheetSales || {};
         ST.sheetSales[mk] = res.found === false ? {} : (res.sales || {});
         ST.sheetExtra = ST.sheetExtra || {};
-        ST.sheetExtra[mk] = {value: res.value || 0, score: res.score || 0, boxes: res.boxes || 0};
-        save(ST); renderTarget(); if(!quiet) toast(res.found === false ? 'مفيش صف ليك الشهر ده في الشيت' : 'اتحدث من الشيت ✓');
+        ST.sheetExtra[mk] = {value: res.value || 0, score: res.score || 0, boxes: res.boxes || 0,
+                             targetValue: res.targetValue || 0, targetBoxes: res.targetBoxes || 0};
+        save(ST); renderTarget(); renderTargetOnly(); if(!quiet) toast(res.found === false ? 'مفيش صف ليك الشهر ده في الشيت' : 'اتحدث من الشيت ✓');
       } else if(!quiet) { toast('الشيت رفض: ' + ((res && res.error) || 'خطأ')); }
     }).catch(function(){ if(!quiet) toast('مش عارف يوصل للشيت'); });
   }
@@ -1919,16 +2015,19 @@ ol.steps li{margin-bottom:7px}
   var curTab = 'new';
   function switchTab(t){
     curTab = t;
-    ['new','log','target','month','set'].forEach(function(x){
+    ['new','lists','plan','log','target','sale','month','set'].forEach(function(x){
       $('tab-'+x).classList.toggle('hide', x!==t);
     });
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function(b){
       if(b.dataset.tab===t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
     });
-    if(t==='new') renderPlan();
+    if(t==='new') renderList();
+    if(t==='lists') renderList();
+    if(t==='plan') renderPlan();
     if(t==='log') renderLog();
     if(t==='month') renderMonth();
-    if(t==='target'){ renderTarget(); if(SALES.mode==='sheet') refreshSales(true); }
+    if(t==='target') renderTargetOnly();
+    if(t==='sale'){ renderTarget(); if(SALES.mode==='sheet') refreshSales(true); }
     window.scrollTo(0,0);
   }
 
@@ -1943,6 +2042,8 @@ ol.steps li{margin-bottom:7px}
   $('modePharms').addEventListener('click', function(){ mode='p'; $('modePharms').setAttribute('aria-pressed','true'); $('modeDocs').setAttribute('aria-pressed','false'); $('modeAccs').setAttribute('aria-pressed','false'); renderList(); });
   $('q').addEventListener('input', renderList);
   $('saveBtn').addEventListener('click', saveVisit);
+  var gL = $('goLists');
+  if(gL) gL.addEventListener('click', function(){ switchTab('lists'); });
   $('prevM').addEventListener('click', function(){ shiftMonth(-1); });
   $('nextM').addEventListener('click', function(){ shiftMonth(1); });
   function shiftMonth(n){
@@ -2005,7 +2106,7 @@ ol.steps li{margin-bottom:7px}
   });
 
   renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList();
-  renderHeader(); renderRepChips(); renderVacant(); renderGate(); renderMonth(); renderTarget(); renderLog(); renderMyList(); renderSyncBtn();
+  renderHeader(); renderRepChips(); renderVacant(); renderGate(); renderMonth(); renderTarget(); renderTargetOnly(); renderLog(); renderMyList(); renderSyncBtn();
   if(SYNC.url) syncNow(true);
 
   if(ROLE !== 'manager') document.body.classList.add('rep');
