@@ -552,7 +552,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1848';
+  var BUILD = '1849';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1148,6 +1148,24 @@ ol.steps li{margin-bottom:7px}
     return '';
   }
   function typeWord(t){ return t === 'a' ? 'حساب' : (t === 'p' ? 'صيدلية' : (t === 'd' ? 'دكتور' : '')); }
+  function typeByName(repName, name, kind){
+    var kd = typeOfKind(kind);
+    var L = PLANLISTS[repName];
+    if(L && name){
+      var k = normName(name), i;
+      var phs = L.pharmacies || [];
+      if(kd === 'p'){ for(i = 0; i < phs.length; i++){ if(normName(phs[i]) === k) return 'p'; } }
+      var accs = L.accounts || [];
+      for(i = 0; i < accs.length; i++){ if(normName(accs[i].n) === k) return 'a'; }
+    }
+    return typeOfName(repName, name) || kd;
+  }
+  function kindTextFor(t, kind){
+    var kt = String(kind || '');
+    if(t === 'a' && kt.indexOf('دكتور') >= 0) return 'زيارة حساب';
+    if(t === 'p' && kt.indexOf('دكتور') >= 0) return 'زيارة صيدلية';
+    return kt;
+  }
   function pick(type, rec){
     sel = {type:type, rec:rec};
     $('selName').textContent = rec.n;
@@ -1319,7 +1337,16 @@ ol.steps li{margin-bottom:7px}
       var row = el('div','logrow');
       var left = el('div');
       left.appendChild(el('div', null, v.name));
-      left.appendChild(el('div','d', v.d + ' · ' + v.kind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') + (v.synced? '' : ' · مش متزامن')));
+      var vType = v.type || '';
+      var vKind = kindTextFor(vType, v.kind);
+      var dline = el('div','d', v.d + ' · ' + vKind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') + (v.synced? '' : ' · مش متزامن'));
+      if(vType){
+        var vlab = el('span','tlab', typeWord(vType));
+        vlab.style.marginInlineStart = '0';
+        vlab.style.marginInlineEnd = '5px';
+        dline.insertBefore(vlab, dline.firstChild);
+      }
+      left.appendChild(dline);
       if(v.feedback){
         var fbl = el('div','d', v.feedback);
         fbl.style.cssText = 'white-space:pre-wrap;margin-top:3px;color:var(--ink)';
@@ -1782,7 +1809,7 @@ ol.steps li{margin-bottom:7px}
       else if(nm){
         done[nk] = 1; vcount++;
         if(r.fb) fbmap[nk] = r.fb;
-        var tk = typeOfKind(r.kind);
+        var tk = typeByName(r.rep, nm, r.kind);
         if(tk) kmap[nk] = tk;
         if(!vseen[nk]){ vseen[nk] = 1; vnames.push(nm); }
       }
@@ -2254,16 +2281,16 @@ ol.steps li{margin-bottom:7px}
     box.innerHTML = html;
     var shown = rows.filter(function(r){ return !TEAM.rep || r.rep === TEAM.rep; });
     var TRANK = {a:0, d:1, p:2};
-    function trank(kind){ var t = typeOfKind(kind); return (t in TRANK) ? TRANK[t] : 3; }
-    shown = shown.slice().sort(function(x, y){ return trank(x.kind) - trank(y.kind); });
+    function trank(row){ var t = typeByName(row.rep, row.name, row.kind); return (t in TRANK) ? TRANK[t] : 3; }
+    shown = shown.slice().sort(function(x, y){ return trank(x) - trank(y); });
     if(!shown.length){
       list.innerHTML = '<div class="muted">مفيش زيارات في الفترة دي.</div>';
     } else {
       list.innerHTML = shown.map(function(r){
-        var t3 = typeOfKind(r.kind);
+        var t3 = typeByName(r.rep, r.name, r.kind);
         return '<div class="logrow t-' + t3 + '"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span>' +
           (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
-          '<div class="d">' + r.d + ' · ' + (r.kind || '') + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
+          '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
           (r.fb ? '<div class="fbline"><div class="fbclamp">' + esc(r.fb) + '</div></div>' : '') + '</div>' +
           '<div class="d">' + (r.at || '') + '</div></div>';
       }).join('');
