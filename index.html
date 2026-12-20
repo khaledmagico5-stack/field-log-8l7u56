@@ -529,7 +529,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1844';
+  var BUILD = '1845';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1728,6 +1728,29 @@ ol.steps li{margin-bottom:7px}
       if(ag) ag.addEventListener('click', function(){ TEAM.dayDone = {}; TEAM.dayRows = {}; teamLoad(false); });
       return;
     }
+    (function groupForManager(){
+      var keys = Object.keys(PLANLISTS || {}), L2 = null;
+      for(var gi = 0; gi < keys.length; gi++){
+        var cand = PLANLISTS[keys[gi]];
+        if(cand && normName(cand.rep) === nrep){ L2 = cand; break; }
+      }
+      if(!L2) return;
+      var accSet = {}, docSet = {};
+      (L2.accounts || []).forEach(function(a){
+        accSet[normName(a.n)] = 1;
+        (a.doctors || []).forEach(function(dd){ docSet[normName(dd.n)] = 1; });
+      });
+      (L2.doctors || []).forEach(function(dd){ docSet[normName(dd.n)] = 1; });
+      var accs2 = [], docs2 = [], rest = [];
+      names.forEach(function(n){
+        var k = normName(n);
+        if(accSet[k]) accs2.push(n);
+        else if(docSet[k]) docs2.push(n);
+        else rest.push(n);
+      });
+      names.length = 0;
+      accs2.concat(docs2, rest).forEach(function(n){ names.push(n); });
+    })();
     var got = names.filter(function(n){ return done[normName(n)]; }).length;
     if(isFuture){
       h += '<div class="crsub">متخطط <b>' + names.length + '</b> هدف · لسه جاي</div>';
