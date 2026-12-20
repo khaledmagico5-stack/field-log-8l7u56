@@ -300,6 +300,7 @@ ol.steps li{margin-bottom:7px}
         <button type="button" data-sec="visits">زيارات</button>
         <button type="button" data-sec="lists">قوايم</button>
         <button type="button" data-sec="plan">بلان</button>
+        <button type="button" data-sec="target">تارجت</button>
         <button type="button" data-sec="sale">بيع</button>
       </div>
       <div id="mgrPanels">
@@ -348,6 +349,18 @@ ol.steps li{margin-bottom:7px}
             <h2>الخطة مقابل التنفيذ</h2>
             <div class="muted" id="mgrPlanNote" style="margin-top:6px">—</div>
             <div id="mgrPlanRows" style="margin-top:6px"></div>
+          </div>
+        </div>
+
+        <div class="mgr-panel hide" id="mgrP-target">
+          <div class="card" id="mgrTgtCard">
+            <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">التارجت الشهري</h2>
+              <button class="chip sm" id="tgRefresh">تحديث</button>
+            </div>
+            <div class="muted" id="tgMonth" style="margin-top:6px">—</div>
+            <div class="muted" id="tgNote" style="margin-top:6px">—</div>
+            <div id="tgRows" style="margin-top:8px"></div>
           </div>
         </div>
 
@@ -462,7 +475,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1746';
+  var BUILD = '1752';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1593,9 +1606,58 @@ ol.steps li{margin-bottom:7px}
     $('mgrPlanRows').innerHTML = html;
     $('mgrPlanNote').textContent = 'الأيام اللي فيها خطة: ' + keys.length + ' · الخطة بتتسجل من تطبيق المندوب أول اليوم.';
   }
+  function terrTargetOf(rep){
+    for(var i = 0; i < TERR.length; i++){
+      if(TERR[i].rep && TERR[i].rep === rep) return TERR[i];
+    }
+    return null;
+  }
+  function renderTargetSec(){
+    if(ROLE !== 'manager') return;
+    var box = $('tgRows'); if(!box) return;
+    var m = msaleMonth();
+    var mlab = $('tgMonth'); if(mlab) mlab.textContent = msaleLabel(m);
+    var rows = '', totB = 0, totV = 0, have = 0;
+    msaleReps().forEach(function(rep){
+      var d = MSALE.data[rep + '|' + m];
+      var t = terrTargetOf(rep);
+      var tb = d ? (Number(d.targetBoxes) || 0) : 0;
+      var tv = d ? (Number(d.targetValue) || 0) : 0;
+      var split = (t && t.target) ? t.target : null;
+      var splitSum = 0;
+      if(split) PRODUCTS.forEach(function(p){ splitSum += Number(split[p.k]) || 0; });
+      var splitOk = !!split && splitSum > 0 && (tb === 0 || splitSum === tb);
+      if(tb) have++;
+      totB += tb; totV += tv;
+      rows += '<div class="tgtrow"><div><div class="n">' + esc(rep) + (t && t.name ? ' <span style="font-weight:400;font-size:11.5px;color:var(--ink2)">· ' + esc(t.name) + '</span>' : '') + '</div>' +
+        (tb
+          ? ('<div class="m">هدف ' + fmt(tb) + ' علبة · ' + fmt(tv) + ' ج.م</div>')
+          : ('<div class="m">مفيش هدف بالاسم ده في تاب «التارجت».</div>')) +
+        (splitOk
+          ? ('<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:5px;font-size:11.5px;color:var(--ink2)">' +
+             PRODUCTS.map(function(p){
+               return '<div>' + esc(p.n) + ' <b style="color:var(--ink)">' + fmt(Number(split[p.k]) || 0) + '</b></div>';
+             }).join('') + '</div>')
+          : '') +
+        '</div><div class="v">' + (tb ? (fmt(tb) + '<small>علبة</small>') : '—') + '</div></div>';
+    });
+    if(totB){
+      rows += '<div class="tgtrow" style="border-top:2px solid var(--line)"><div>' +
+        '<div class="n">' + (have === msaleReps().length ? 'الأربعة مع بعض' : 'المجموع على ' + have + ' من ' + msaleReps().length) + '</div>' +
+        '<div class="m">هدف ' + fmt(totB) + ' علبة · ' + fmt(totV) + ' ج.م</div></div>' +
+        '<div class="v">' + fmt(totB) + '<small>علبة</small></div></div>';
+    }
+    box.innerHTML = rows || '<div class="muted">—</div>';
+    var note = $('tgNote');
+    if(note){
+      if(MSALE.err) note.textContent = 'مش عارف يقرا الهدف: ' + MSALE.err;
+      else if(MSALE.loading) note.textContent = 'بيقرا التارجت من الشيت...';
+      else note.textContent = 'الهدف الكلي من تاب «التارجت» في الشيت. التقسيم على المنتجات من ملف أهداف المناطق في التطبيق، ومجموعه مطابق للهدف الكلي.';
+    }
+  }
   var MSEC = {key: 'visits'};
   function mgrSetSec(k){
-    var keys = ['visits', 'lists', 'plan', 'sale'];
+    var keys = ['visits', 'lists', 'plan', 'target', 'sale'];
     if(keys.indexOf(k) < 0) k = 'visits';
     MSEC.key = k;
     keys.forEach(function(x){
@@ -1609,6 +1671,7 @@ ol.steps li{margin-bottom:7px}
     try{ localStorage.setItem('copad_mgr_sec', k); }catch(e){}
     if(k === 'plan') renderMgrLists();
     if(k === 'sale') renderSale();
+    if(k === 'target') renderTargetSec();
     window.scrollTo(0, 0);
   }
   var MGRDET = {show: null};
@@ -1706,6 +1769,7 @@ ol.steps li{margin-bottom:7px}
     }
     box.innerHTML = rows || '<div class="muted">—</div>';
     renderTopBox();
+    renderTargetSec();
     if(note){
       if(MSALE.err) note.textContent = 'مش عارف يقرا الهدف والبيع: ' + MSALE.err;
       else if(MSALE.loading) note.textContent = 'بيقرا الهدف والبيع من الشيت...';
@@ -1946,6 +2010,8 @@ ol.steps li{margin-bottom:7px}
     if(msR) msR.addEventListener('click', function(){ MSALE.data = {}; msaleLoad(); });
     if(msP) msP.addEventListener('click', function(){ msaleShift(-1); });
     if(msN) msN.addEventListener('click', function(){ msaleShift(1); });
+    var tgR = $('tgRefresh');
+    if(tgR) tgR.addEventListener('click', function(){ MSALE.data = {}; msaleLoad(); });
     renderSale();
     msaleLoad();
     renderTopBox();
