@@ -108,7 +108,7 @@ ol.steps li{margin-bottom:7px}
 .mkchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:11.5px;font-family:inherit;color:var(--ink2);font-weight:700}
 .mkchip.on{background:var(--mid);color:#fff;border-color:var(--mid)}
 .mkchip.on.end{background:var(--warn);border-color:var(--warn);color:#3b2b00}
-.mktime{border:1px dashed var(--mid);background:#fff;color:var(--mid);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;font-family:inherit}
+.mktimein{border:1px solid var(--mid);background:#fff;color:var(--mid);border-radius:999px;padding:4px 8px;font-size:12px;font-weight:700;font-family:inherit;min-width:92px;height:30px}
 .planrow:last-child{border-bottom:0}
 .planrow .mk{width:23px;height:23px;border-radius:999px;border:1px solid var(--line);display:inline-flex;
   align-items:center;justify-content:center;font-size:13px;flex:0 0 auto;color:var(--ink2);background:#fff}
@@ -197,7 +197,6 @@ ol.steps li{margin-bottom:7px}
       <div class="muted" id="planState" style="margin-top:6px">—</div>
       <div id="planDone"></div>
       <div class="chips" id="planActions" style="margin-top:10px"></div>
-      <input type="time" id="planStartInput" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" tabindex="-1">
       <div id="planPick" class="hide">
         <input type="search" id="pq" placeholder="دوّر بالاسم" autocomplete="off" style="margin-top:10px">
         <div class="chips" style="margin-top:10px">
@@ -527,7 +526,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1830';
+  var BUILD = '1831';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -568,7 +567,7 @@ ol.steps li{margin-bottom:7px}
   function save(st){ localStorage.setItem(KEY, JSON.stringify(st)); }
 
   // ---------- sync ----------
-  var syncing = false;
+  var syncing = false, syncQueued = false;
   // الخطة بتتبعت للشيت بس لما السكريبت يبقى بيستقبلها. لحد ساعتها بتفضل على الموبايل.
   var PLANSYNC = { on:true };
   var PLAN_KIND = 'خطة اليوم';
@@ -601,7 +600,7 @@ ol.steps li{margin-bottom:7px}
   }
   function syncNow(quiet){
     if(!SYNC.url || !SYNC.token){ if(!quiet) setSyncBar('المزامنة لسه مش متظبطة، الزيارات محفوظة على الموبايل'); return; }
-    if(syncing) return;
+    if(syncing){ syncQueued = true; return; }
     var q = ST.visits.filter(function(v){ return !v.synced; });
     var pday = pendingPlanDay();
     if(!q.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
@@ -639,7 +638,10 @@ ol.steps li{margin-bottom:7px}
       .catch(function(){
         setSyncBar(q.length + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع');
       })
-      .then(function(){ syncing = false; renderLog(); renderSyncBtn(); });
+      .then(function(){
+        syncing = false; renderLog(); renderSyncBtn();
+        if(syncQueued){ syncQueued = false; setTimeout(function(){ syncNow(true); }, 60); }
+      });
   }
   var ST = load();
 
@@ -769,9 +771,23 @@ ol.steps li{margin-bottom:7px}
       line.appendChild(bS);
       line.appendChild(bE);
       if(isStart){
-        var tb = el('button', 'mktime', e.startTime || '10:30');
-        tb.addEventListener('click', function(ev){ ev.stopPropagation(); openTimeFor(e); });
-        line.appendChild(tb);
+        var tin = document.createElement('input');
+        tin.type = 'time';
+        tin.className = 'mktimein';
+        tin.value = e.startTime || '10:30';
+        tin.setAttribute('aria-label', 'وقت الستارت');
+        tin.addEventListener('click', function(ev){ ev.stopPropagation(); });
+        tin.addEventListener('change', function(ev){
+          ev.stopPropagation();
+          var v = tin.value || '10:30';
+          if(v === e.startTime){ return; }
+          e.startTime = v;
+          ST.planDirty = ST.planDirty || {};
+          ST.planDirty[day] = true;
+          save(ST); renderPlan(); syncNow(true);
+          toast('وقت الستارت ' + e.startTime);
+        });
+        line.appendChild(tin);
       }
       row.appendChild(line);
       row.addEventListener('click', function(){
@@ -893,13 +909,6 @@ ol.steps li{margin-bottom:7px}
     renderPlan();
     toast(mark === 'start' ? ('ستارت ' + e.name + ' · ' + e.startTime) : (mark === 'end' ? ('إند ' + e.name) : 'اتشال الماركر'));
     syncNow(true);
-  }
-  function openTimeFor(e){
-    var ti = $('planStartInput'); if(!ti) return;
-    ti.value = e.startTime || '10:30';
-    ti.setAttribute('data-pid', e.id);
-    if(ti.showPicker){ try{ ti.showPicker(); return; }catch(err){} }
-    ti.focus(); ti.click();
   }
   function startVisitFromPlan(e){
     pick(e.type, recForPlan(e));
@@ -2117,19 +2126,6 @@ ol.steps li{margin-bottom:7px}
   $('modePharms').addEventListener('click', function(){ mode='p'; $('modePharms').setAttribute('aria-pressed','true'); $('modeDocs').setAttribute('aria-pressed','false'); $('modeAccs').setAttribute('aria-pressed','false'); renderList(); });
   $('q').addEventListener('input', renderList);
   $('saveBtn').addEventListener('click', saveVisit);
-  var tIn = $('planStartInput');
-  if(tIn) tIn.addEventListener('change', function(){
-    var pid = tIn.getAttribute('data-pid');
-    var list = (ST.plans && ST.plans[pday()]) || [];
-    var e = null;
-    list.forEach(function(x){ if(x.id === pid) e = x; });
-    if(!e) return;
-    e.startTime = tIn.value || '10:30';
-    ST.planDirty = ST.planDirty || {};
-    ST.planDirty[pday()] = true;
-    save(ST); renderPlan(); syncNow(true);
-    toast('وقت الستارت ' + e.startTime);
-  });
   var gL = $('goLists');
   if(gL) gL.addEventListener('click', function(){ switchTab('lists'); });
   $('prevM').addEventListener('click', function(){ shiftMonth(-1); });
