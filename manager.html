@@ -400,7 +400,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1652';
+  var BUILD = '1701';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
   // لو اتحول لـ sheet، بيتحط هنا لينك القراءة والتوكن، والشاشة نفسها مش بتتغير.
@@ -1265,6 +1265,42 @@ ol.steps li{margin-bottom:7px}
     var dt = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
     return WDAYS[dt.getDay()] + ' ' + parseInt(p[2],10) + ' ' + monthLabel(p[0]+'-'+p[1]);
   }
+  function normName(v){
+    return String(v == null ? '' : v)
+      .replace(/[ـ​-‏‪-‮⁦-⁩]/g, '')
+      .replace(/[ً-ْٰ]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function normDay(v){
+    var s2 = String(v == null ? '' : v).trim();
+    if(!s2) return '';
+    var m1 = s2.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if(m1) return m1[1] + '-' + ('0' + m1[2]).slice(-2) + '-' + ('0' + m1[3]).slice(-2);
+    var m2 = s2.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+    if(m2) return m2[3] + '-' + ('0' + m2[2]).slice(-2) + '-' + ('0' + m2[1]).slice(-2);
+    return s2;
+  }
+  function mplanFetchDay(d){
+    if(!MANAGER.url) return;
+    TEAM.dayDone = TEAM.dayDone || {};
+    if(TEAM.dayDone[d]) return;
+    TEAM.dayDone[d] = 'pending';
+    var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) +
+      '&from=' + d + '&to=' + d + '&_=' + Date.now();
+    fetch(u, {cache: 'no-store'}).then(function(r){ return r.text(); }).then(function(txt){
+      var res = null;
+      try{ res = JSON.parse(txt); }catch(e){ res = null; }
+      var got = (res && res.ok && Array.isArray(res.rows)) ? res.rows : [];
+      TEAM.dayDone[d] = got.length ? 'ok' : 'empty';
+      TEAM.dayRows = TEAM.dayRows || {};
+      TEAM.dayRows[d] = got;
+      renderMgrLists();
+    }).catch(function(){ TEAM.dayDone[d] = 'err'; renderMgrLists(); });
+  }
   function renderMgrPlan(rep){
     var box = $('mgrTodayPlan'); if(!box) return;
     var d = mplanDay();
@@ -1295,7 +1331,7 @@ ol.steps li{margin-bottom:7px}
       mplanEnsureRange();
       return;
     }
-    var rows = Array.isArray(TEAM.rows) ? TEAM.rows : [];
+    var rows = (Array.isArray(TEAM.rows) ? TEAM.rows : []).concat((TEAM.dayRows && TEAM.dayRows[d]) || []);
     if(!rows.length){
       box.innerHTML = h + '<div class="crsub">مفيش داتا من الشيت لسه.</div>';
       mplanBind(); return;
@@ -1305,21 +1341,41 @@ ol.steps li{margin-bottom:7px}
       mplanBind(); return;
     }
     var names = [], seen = {}, done = {}, vcount = 0, vnames = [], vseen = {};
+    var nrep = normName(rep), nd = normDay(d);
     rows.forEach(function(r){
-      if((r.rep || '') !== rep || (r.d || '') !== d) return;
-      if((r.kind || '') === PLAN_KIND){ if(r.name && !seen[r.name]){ seen[r.name] = 1; names.push(r.name); } }
-      else if(r.name){
-        done[r.name] = 1; vcount++;
-        if(!vseen[r.name]){ vseen[r.name] = 1; vnames.push(r.name); }
+      if(normName(r.rep) !== nrep || normDay(r.d) !== nd) return;
+      var nm = r.name || '', nk = normName(nm);
+      if((r.kind || '') === PLAN_KIND){ if(nm && !seen[nk]){ seen[nk] = 1; names.push(nm); } }
+      else if(nm){
+        done[nk] = 1; vcount++;
+        if(!vseen[nk]){ vseen[nk] = 1; vnames.push(nm); }
       }
     });
     if(!names.length){
+      var planRows = rows.filter(function(r){ return (r.kind || '') === PLAN_KIND; });
+      if(!planRows.length){
+        TEAM.dayDone = TEAM.dayDone || {};
+        if(!TEAM.dayDone[d]){
+          box.innerHTML = h + '<div class="crsub">بيقرا خطة اليوم ده من الشيت...</div>';
+          mplanBind(); mplanFetchDay(d); return;
+        }
+      }
+      var repHit = rows.filter(function(r){ return normName(r.rep) === normName(rep); }).length;
+      var days = {}, dcount = 0;
+      rows.forEach(function(r){ var k = normDay(r.d); if(k && !days[k]){ days[k] = 1; dcount++; } });
+      var diag = 'تشخيص: ' + rows.length + ' صف · خطة ' + planRows.length + ' · أيام ' + dcount +
+        ' · صفوف للمندوب ' + repHit + ' · ' + d + ' · ' + (MANAGER.url || '').slice(-12);
       box.innerHTML = h + '<div class="crsub">مفيش خطة مسجلة للمندوب ده في اليوم ده.' +
         (isPast ? '' : ' الخطة بتتسجل من تطبيق المندوب.') + '</div>' +
-        (vcount ? '<div class="crsub">زيارات اليوم ده: ' + vcount + '</div>' : '');
-      mplanBind(); return;
+        (vcount ? '<div class="crsub">زيارات اليوم ده: ' + vcount + '</div>' : '') +
+        '<div class="crsub" style="font-size:10.5px;opacity:.65">' + esc(diag) + '</div>' +
+        '<button class="chip sm" id="mpAgain" style="margin-top:6px">اقرا تاني</button>';
+      mplanBind();
+      var ag = $('mpAgain');
+      if(ag) ag.addEventListener('click', function(){ TEAM.dayDone = {}; TEAM.dayRows = {}; teamLoad(false); });
+      return;
     }
-    var got = names.filter(function(n){ return done[n]; }).length;
+    var got = names.filter(function(n){ return done[normName(n)]; }).length;
     if(isFuture){
       h += '<div class="crsub">متخطط <b>' + names.length + '</b> هدف · لسه جاي</div>';
       names.forEach(function(n){
@@ -1333,10 +1389,10 @@ ol.steps li{margin-bottom:7px}
     h += '<div class="crsub"><b>' + got + '</b> من <b>' + names.length + '</b> اتزاروا · ' + (names.length-got) + ' فاضل</div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>';
     names.forEach(function(n){
-      h += '<div class="cr2' + (done[n] ? ' on' : '') + '"><span class="tick">' + (done[n] ? '✓' : '○') + '</span>' +
+      h += '<div class="cr2' + (done[normName(n)] ? ' on' : '') + '"><span class="tick">' + (done[normName(n)] ? '✓' : '○') + '</span>' +
         '<span>' + esc(n) + '</span></div>';
     });
-    var offNames = vnames.filter(function(n){ return !seen[n]; });
+    var offNames = vnames.filter(function(n){ return !seen[normName(n)]; });
     if(offNames.length){
       h += '<div class="crsub" style="margin-top:12px">زيارات برة الخطة (' + offNames.length + ')</div>';
       offNames.forEach(function(n){
@@ -1366,6 +1422,7 @@ ol.steps li{margin-bottom:7px}
     var d = mplanDay();
     if(TEAM.loading) return;
     if(mplanCovers(d)) return;
+    if(!TEAM.rg && !TEAM.err) return;
     clearTimeout(mplanT);
     mplanT = setTimeout(function(){ teamLoad(true); }, 350);
   }
@@ -1541,7 +1598,7 @@ ol.steps li{margin-bottom:7px}
       }, true));
     });
   }
-  var TEAM = {rows: [], rep: '', msg: '', err: '', rg: null, loading: false};
+  var TEAM = {rows: [], rep: '', msg: '', err: '', rg: null, loading: false, dayDone: {}, dayRows: {}};
 
   var curTab = 'new';
   function switchTab(t){
