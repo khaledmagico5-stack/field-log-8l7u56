@@ -528,7 +528,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1837';
+  var BUILD = '1840';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -646,6 +646,7 @@ ol.steps li{margin-bottom:7px}
       });
   }
   var ST = load();
+  if(normalizePlanMarks(ST)) save(ST);
 
   var $ = function(id){ return document.getElementById(id); };
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
@@ -752,7 +753,7 @@ ol.steps li{margin-bottom:7px}
       pill.textContent = done + ' من ' + p.length;
       st.textContent = 'اتعمل ' + done + ' من ' + p.length + ' · فاضل ' + (p.length - done);
     }
-    if(p.length) st.textContent += ' · علّم AM أول حساب تفتحه، وPM أول حساب بعد البريك، وEND آخر عميل.';
+    if(p.length) st.textContent += ' · علّم AM على أول حساب تفتحه، وPM على أول دكتور بعد البريك.';
     box.innerHTML = '';
     p.forEach(function(e){
       var isDone = planDoneOn(e, day);
@@ -764,40 +765,36 @@ ol.steps li{margin-bottom:7px}
       mid.appendChild(el('div', 'mt2', mt));
       row.appendChild(mid);
       row.appendChild(el('span', 'go', day === today ? (isDone ? 'اتزارت' : 'سجّل زيارة') : 'تعديل'));
-      var mkv = (e.mark === 'start') ? 'startAM' : (e.mark || '');
-      var isAM = (mkv === 'startAM'), isPM = (mkv === 'startPM'), isEnd = (mkv === 'end');
+      var wantMark = (e.type === 'a') ? 'startAM' : ((e.type === 'd') ? 'startPM' : '');
+      var isPMRow = (wantMark === 'startPM');
+      var isOn = !!wantMark && (e.mark === wantMark);
       var line = el('div', 'mkline');
-      var bAM = el('button', 'mkchip' + (isAM ? ' on' : ''), 'AM');
-      bAM.setAttribute('aria-label', 'ستارت الصبح');
-      bAM.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isAM ? '' : 'startAM'); });
-      var bPM = el('button', 'mkchip' + (isPM ? ' on pm' : ''), 'PM');
-      bPM.setAttribute('aria-label', 'ستارت بعد الضهر');
-      bPM.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isPM ? '' : 'startPM'); });
-      var bE = el('button', 'mkchip' + (isEnd ? ' on end' : ''), 'END');
-      bE.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isEnd ? '' : 'end'); });
-      line.appendChild(bAM);
-      line.appendChild(bPM);
-      line.appendChild(bE);
-      if(isAM || isPM){
-        var tin = document.createElement('input');
-        tin.type = 'time';
-        tin.className = 'mktimein';
-        tin.value = e.startTime || (isPM ? '13:30' : '09:00');
-        tin.setAttribute('aria-label', isPM ? 'وقت بعد الضهر' : 'وقت الصبح');
-        tin.addEventListener('click', function(ev){ ev.stopPropagation(); });
-        tin.addEventListener('change', function(ev){
-          ev.stopPropagation();
-          var v = tin.value || (isPM ? '13:30' : '09:00');
-          if(v === e.startTime){ return; }
-          e.startTime = v;
-          ST.planDirty = ST.planDirty || {};
-          ST.planDirty[day] = true;
-          save(ST); renderPlan(); syncNow(true);
-          toast((isPM ? 'وقت PM ' : 'وقت AM ') + e.startTime);
-        });
-        line.appendChild(tin);
+      if(wantMark){
+        var bMk = el('button', 'mkchip' + (isOn ? (isPMRow ? ' on pm' : ' on') : ''), isPMRow ? 'PM' : 'AM');
+        bMk.setAttribute('aria-label', isPMRow ? 'ستارت بعد الضهر' : 'ستارت الصبح');
+        bMk.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isOn ? '' : wantMark); });
+        line.appendChild(bMk);
+        if(isOn){
+          var tin = document.createElement('input');
+          tin.type = 'time';
+          tin.className = 'mktimein';
+          tin.value = e.startTime || (isPMRow ? '13:30' : '09:00');
+          tin.setAttribute('aria-label', isPMRow ? 'وقت PM' : 'وقت AM');
+          tin.addEventListener('click', function(ev){ ev.stopPropagation(); });
+          tin.addEventListener('change', function(ev){
+            ev.stopPropagation();
+            var v = tin.value || (isPMRow ? '13:30' : '09:00');
+            if(v === e.startTime){ return; }
+            e.startTime = v;
+            ST.planDirty = ST.planDirty || {};
+            ST.planDirty[day] = true;
+            save(ST); renderPlan(); syncNow(true);
+            toast((isPMRow ? 'وقت PM ' : 'وقت AM ') + e.startTime);
+          });
+          line.appendChild(tin);
+        }
       }
-      row.appendChild(line);
+      if(wantMark) row.appendChild(line);
       row.addEventListener('click', function(){
         if(day === today) startVisitFromPlan(e);
         else openPlanPicker();
@@ -890,6 +887,20 @@ ol.steps li{margin-bottom:7px}
     renderPlan();
     toast(list.length ? ('الخطة اتحفظت ✓ ' + list.length + ' هدف') : 'اتمسحت الخطة');
     syncNow(true);
+  }
+  function planMarkForType(t){ return t === 'a' ? 'startAM' : (t === 'd' ? 'startPM' : ''); }
+  function normalizePlanMarks(st){
+    var changed = false;
+    Object.keys((st && st.plans) || {}).forEach(function(d){
+      (st.plans[d] || []).forEach(function(x){
+        if(!x || !x.mark) return;
+        var want = planMarkForType(x.type);
+        if(!want){ x.mark = ''; x.startTime = ''; changed = true; return; }
+        if(x.mark === 'end'){ x.mark = ''; x.startTime = ''; changed = true; return; }
+        if(x.mark !== want){ x.mark = want; changed = true; }
+      });
+    });
+    return changed;
   }
   function lastStartTime(kind){
     var want = (kind === 'startPM') ? ['startPM'] : ['startAM', 'start'];
@@ -1544,9 +1555,10 @@ ol.steps li{margin-bottom:7px}
   function mgrMarkBadge(marks, n){
     var m = marks[normName(n)];
     if(!m) return '';
-    if(m.mark === 'startAM' || m.mark === 'start') return ' <span class="mktag start">AM' + (m.startTime ? ' ' + esc(m.startTime) : '') + '</span>';
-    if(m.mark === 'startPM') return ' <span class="mktag start pm">PM' + (m.startTime ? ' ' + esc(m.startTime) : '') + '</span>';
-    if(m.mark === 'end') return ' <span class="mktag end">END</span>';
+    function hm(t){ var a = String(t || '').split(':'); return a.length === 2 ? (Number(a[0]) * 60 + Number(a[1])) : -1; }
+    function fits(mark, t){ var v = hm(t); if(v < 0) return false; return mark === 'startPM' ? v >= 720 : v < 720; }
+    if(m.mark === 'startAM' || m.mark === 'start') return ' <span class="mktag start">AM' + (fits('startAM', m.startTime) ? ' ' + esc(m.startTime) : '') + '</span>';
+    if(m.mark === 'startPM') return ' <span class="mktag start pm">PM' + (fits('startPM', m.startTime) ? ' ' + esc(m.startTime) : '') + '</span>';
     return '';
   }
   function mplanLabel(d){
