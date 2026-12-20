@@ -89,6 +89,10 @@ body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
 .logrow.t-a .fbline,.logrow.t-d .fbline,.logrow.t-p .fbline{background:#fff}
 #mgrTodayPlan .crfb{background:#fff;border:1px solid var(--line)}
 .logrow .tlab{margin-inline-start:4px}
+#mgrTodayPlan .cr2.sub{padding-inline-start:30px}
+.tnote{font-size:10.5px;color:var(--ink2);margin-inline-start:6px;opacity:.75}
+.mt2 .tacc{color:var(--ink2);font-size:11px}
+.tconn{color:var(--ink2);opacity:.65;margin-inline-end:4px}
 .fbline{margin-top:4px;background:var(--lite);border-radius:8px;padding:6px 8px}
 .fbclamp{color:var(--ink);font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -548,7 +552,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1847';
+  var BUILD = '1848';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -784,19 +788,20 @@ ol.steps li{margin-bottom:7px}
     if(p.length) st.textContent += ' · علّم AM على أول حساب تفتحه، وPM على أول دكتور بعد البريك.';
     box.innerHTML = '';
     p.forEach(function(e){
+      var accOwn = accountDoctorInfo(ST.rep, e.name);
       var isDone = planDoneOn(e, day);
       var row = el('div', 'planrow t-' + (e.type === 'a' ? 'a' : 'd') + (isDone ? ' done on' : ''));
       row.appendChild(el('span', 'mk', isDone ? '✓' : ''));
       var mid = el('div', 'nm2');
       mid.appendChild(el('div', null, e.name));
-      var mt = (e.type === 'a' ? '' : specLabel(e.spec)) + (e.acc ? ' · ' + e.acc : '');
+      var mt = accOwn ? ('حساب: ' + accOwn) : ((e.type === 'a' ? '' : specLabel(e.spec)) + (e.acc ? ' · ' + e.acc : ''));
       var mtEl = el('div', 'mt2');
       mtEl.appendChild(el('span', 'tlab', typeWord(e.type === 'a' ? 'a' : 'd')));
       if(mt) mtEl.appendChild(document.createTextNode(mt));
       mid.appendChild(mtEl);
       row.appendChild(mid);
       row.appendChild(el('span', 'go', day === today ? (isDone ? 'اتزارت' : 'سجّل زيارة') : 'تعديل'));
-      var wantMark = (e.type === 'a') ? 'startAM' : ((e.type === 'd') ? 'startPM' : '');
+      var wantMark = accOwn ? '' : ((e.type === 'a') ? 'startAM' : ((e.type === 'd') ? 'startPM' : ''));
       var isPMRow = (wantMark === 'startPM');
       var isOn = !!wantMark && (e.mark === wantMark);
       var line = el('div', 'mkline');
@@ -1107,6 +1112,18 @@ ol.steps li{margin-bottom:7px}
     if(lab) lab.textContent = isPh ? 'ملاحظة قصيرة' : 'ملاحظة (اختياري) — الرسالة أو وعد الدكتور';
     if(inp) inp.placeholder = isPh ? 'سطر واحد بس: أهم حاجة' : 'مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي';
     if(!isPh && fb) fb.value = '';
+  }
+  function accountDoctorInfo(repName, name){
+    var L = PLANLISTS[repName]; if(!L || !name) return '';
+    var k = normName(name), i, j;
+    var flat = L.doctors || [];
+    for(i = 0; i < flat.length; i++){ if(normName(flat[i].n) === k) return ''; }
+    var accs = L.accounts || [];
+    for(i = 0; i < accs.length; i++){
+      var ds = accs[i].doctors || [];
+      for(j = 0; j < ds.length; j++){ if(normName(ds[j].n) === k) return accs[i].n; }
+    }
+    return '';
   }
   function typeOfName(repName, name){
     var L = PLANLISTS[repName]; if(!L || !name) return '';
@@ -1821,13 +1838,44 @@ ol.steps li{margin-bottom:7px}
       accs2.concat(docs2, phs2, rest).forEach(function(n){ names.push(n); });
     })();
     names.forEach(function(n){ tmap[normName(n)] = kmap[normName(n)] || typeOfName(rep, n); });
+    var AMAP = {}, disp = [];
+    names.forEach(function(n){ AMAP[normName(n)] = accountDoctorInfo(rep, n); });
+    var docAcc = {};
+    names.forEach(function(n){
+      var a = AMAP[normName(n)];
+      if(a){ var ak0 = normName(a); (docAcc[ak0] = docAcc[ak0] || []).push(n); }
+    });
+    var seenAcc = {};
+    names.forEach(function(n){
+      var k = normName(n);
+      if((tmap[k] || '') !== 'a') return;
+      seenAcc[k] = 1;
+      disp.push({n:n});
+      (docAcc[k] || []).forEach(function(dn){ disp.push({n:dn, acc:n}); });
+    });
+    var pendAcc = {};
+    names.forEach(function(n){
+      var a = AMAP[normName(n)];
+      if(!a || seenAcc[normName(a)]) return;
+      var ak = normName(a);
+      if(!pendAcc[ak]){ pendAcc[ak] = 1; disp.push({n:a, synth:1}); }
+      disp.push({n:n, acc:a});
+    });
+    names.forEach(function(n){
+      var k = normName(n);
+      if((tmap[k] || '') === 'a' || AMAP[k]) return;
+      disp.push({n:n});
+    });
     var got = names.filter(function(n){ return done[normName(n)]; }).length;
     if(isFuture){
       h += '<div class="crsub">متخطط <b>' + names.length + '</b> هدف · لسه جاي</div>';
-      names.forEach(function(n){
-        var t0 = tmap[normName(n)] || '';
-        h += '<div class="cr2 t-' + t0 + '"><span class="tick">•</span><span>' + esc(n) +
-          (t0 ? '<span class="tlab">' + typeWord(t0) + '</span>' : '') + mgrMarkBadge(marks, n) + '</span></div>';
+      disp.forEach(function(it){
+        var k0 = normName(it.n), t0 = it.synth ? 'a' : (tmap[k0] || '');
+        h += '<div class="cr2 t-' + t0 + (it.acc ? ' sub' : '') + '"><span class="tick">•</span><span>' +
+          (it.acc ? '<span class="tconn">↳</span>' : '') + esc(it.n) +
+          (t0 ? '<span class="tlab">' + typeWord(t0) + '</span>' : '') +
+          (it.synth ? '<span class="tnote">مش في خطة اليوم</span>' : '') +
+          (it.acc ? '' : mgrMarkBadge(marks, it.n)) + '</span></div>';
       });
       box.innerHTML = h;
       mplanBind();
@@ -1836,11 +1884,15 @@ ol.steps li{margin-bottom:7px}
     var pct = Math.round(got*100/names.length);
     h += '<div class="crsub"><b>' + got + '</b> من <b>' + names.length + '</b> اتزاروا · ' + (names.length-got) + ' فاضل</div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>';
-    names.forEach(function(n){
-      var t1 = tmap[normName(n)] || '';
-      h += '<div class="cr2 t-' + t1 + (done[normName(n)] ? ' on' : '') + '"><span class="tick">' + (done[normName(n)] ? '✓' : '○') + '</span>' +
-        '<span>' + esc(n) + (t1 ? '<span class="tlab">' + typeWord(t1) + '</span>' : '') + mgrMarkBadge(marks, n) + '</span></div>' +
-        (fbmap[normName(n)] ? '<div class="crfb">' + esc(fbmap[normName(n)]) + '</div>' : '');
+    disp.forEach(function(it){
+      var k1 = normName(it.n), t1 = it.synth ? 'a' : (tmap[k1] || '');
+      var dn = it.synth ? '•' : (done[k1] ? '✓' : '○');
+      h += '<div class="cr2 t-' + t1 + (done[k1] && !it.synth ? ' on' : '') + (it.acc ? ' sub' : '') + '">' +
+        '<span class="tick">' + dn + '</span>' +
+        '<span>' + (it.acc ? '<span class="tconn">↳</span>' : '') + esc(it.n) + (t1 ? '<span class="tlab">' + typeWord(t1) + '</span>' : '') +
+        (it.synth ? '<span class="tnote">مش في خطة اليوم</span>' : '') +
+        (it.acc ? '' : mgrMarkBadge(marks, it.n)) + '</span></div>' +
+        (fbmap[k1] ? '<div class="crfb">' + esc(fbmap[k1]) + '</div>' : '');
     });
     var offNames = vnames.filter(function(n){ return !seen[normName(n)]; });
     var ORANK = {a:0, d:1, p:2};
