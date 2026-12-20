@@ -529,7 +529,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1843';
+  var BUILD = '1844';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -574,6 +574,7 @@ ol.steps li{margin-bottom:7px}
   // الخطة بتتبعت للشيت بس لما السكريبت يبقى بيستقبلها. لحد ساعتها بتفضل على الموبايل.
   var PLANSYNC = { on:true };
   var PLAN_KIND = 'خطة اليوم';
+  var PLANINTENT = {};
   function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length; }
   // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
   function pendingPlanDay(){
@@ -615,6 +616,7 @@ ol.steps li{margin-bottom:7px}
     if(pday){
       body.plans = (ST.plans[pday]||[]).map(function(e){ return planPayloadOf(e, ST.rep); });
       body.planClear = pday;
+      body.planIntent = PLANINTENT[pday] ? 'clear' : 'save';
     }
     fetch(SYNC.url, {
       method:'POST',
@@ -629,6 +631,11 @@ ol.steps li{margin-bottom:7px}
             (ST.plans[pday]||[]).forEach(function(e){ e.synced = true; });
             ST.planDirty = ST.planDirty || {};
             delete ST.planDirty[pday];
+            delete PLANINTENT[pday];
+          } else if(pday && res && !res.plansOk){
+            delete ST.planDirty[pday];
+            save(ST);
+            setSyncBar('الخطة مش اتحفظت: ' + (res.plansError || 'السيرفر رفضها'));
           }
           save(ST);
           if(pendingPlanDay()) setTimeout(function(){ syncNow(true); }, 80);
@@ -829,6 +836,7 @@ ol.steps li{margin-bottom:7px}
     acts.appendChild(chipBtn(p.length ? 'عدّل الخطة' : (day === today ? 'اختار خطة النهاردة' : 'اختار خطة لليوم ده'), false, openPlanPicker, true));
     if(p.length) acts.appendChild(chipBtn('امسح الخطة', false, function(){
       var d = day;
+      PLANINTENT[d] = 'clear';
       ST.plans[d] = [];
       ST.planDirty = ST.planDirty || {};
       ST.planDirty[d] = true;
@@ -904,6 +912,7 @@ ol.steps li{margin-bottom:7px}
     });
     ST.plans = ST.plans || {};
     ST.plans[day] = list;
+    if(!list.length) PLANINTENT[day] = 'clear'; else delete PLANINTENT[day];
     ST.planDirty = ST.planDirty || {};
     ST.planDirty[day] = true;
     save(ST);
