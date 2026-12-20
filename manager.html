@@ -526,7 +526,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1832';
+  var BUILD = '1833';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -764,7 +764,7 @@ ol.steps li{margin-bottom:7px}
       row.appendChild(el('span', 'go', day === today ? (isDone ? 'اتزارت' : 'سجّل زيارة') : 'تعديل'));
       var isStart = (e.mark === 'start'), isEnd = (e.mark === 'end');
       var line = el('div', 'mkline');
-      var bS = el('button', 'mkchip' + (isStart ? ' on' : ''), isStart ? ('ستارت ' + (e.startTime || '')) : 'ستارت');
+      var bS = el('button', 'mkchip' + (isStart ? ' on' : ''), 'ستارت');
       bS.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isStart ? '' : 'start'); });
       var bE = el('button', 'mkchip' + (isEnd ? ' on end' : ''), 'إند');
       bE.addEventListener('click', function(ev){ ev.stopPropagation(); setPlanMark(e, isEnd ? '' : 'end'); });
