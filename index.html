@@ -400,7 +400,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1646';
+  var BUILD = '1652';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
   // لو اتحول لـ sheet، بيتحط هنا لينك القراءة والتوكن، والشاشة نفسها مش بتتغير.
@@ -1271,19 +1271,32 @@ ol.steps li{margin-bottom:7px}
     var today = todayYmd();
     var isFuture = d > today, isPast = d < today;
     var h = '<div class="crh"><span>خطة اليوم</span><span class="pill" style="background:var(--lite);color:var(--mid)">' +
-      (isFuture ? 'لسه جاي' : (isPast ? 'يوم فات' : 'النهاردة')) + '</span></div>' +
+      (isFuture ? 'لسه جاي' : (isPast ? 'يوم فات' : 'النهاردة')) + '</span>' +
+      '<span style="font-size:10.5px;color:var(--mid);opacity:.75">نسخة ' + BUILD + '</span></div>' +
       '<div class="daybar"><button class="chip sm" id="mpPrev">‹</button>' +
       '<div class="dl">' + mplanLabel(d) + '</div>' +
       '<button class="chip sm" id="mpNext">›</button>' +
       (d === today ? '' : '<button class="chip sm" id="mpToday">النهاردة</button>') + '</div>';
-    var rows = mplanRows(d);
-    if(rows === null){
-      box.innerHTML = h + '<div class="crsub">بيقرا خطة اليوم ده من الشيت...</div>';
+    if(!MANAGER.url){
+      box.innerHTML = h + '<div class="crsub">حط لينك السكريبت الأول فوق.</div>';
+      mplanBind(); return;
+    }
+    if(TEAM.err){
+      box.innerHTML = h + '<div class="crsub">مش عارف يقرا الشيت: ' + esc(TEAM.err) + '</div>' +
+        '<button class="chip sm" id="mpRetry" style="margin-top:8px">جرب تاني</button>';
       mplanBind();
-      mplanLoadDay(d);
+      var rb = $('mpRetry');
+      if(rb) rb.addEventListener('click', function(){ teamLoad(false); });
       return;
     }
-    if(!Array.isArray(rows) || !rows.length){
+    if(!mplanCovers(d) || TEAM.loading){
+      box.innerHTML = h + '<div class="crsub">بيقرا خطة اليوم ده من الشيت...</div>';
+      mplanBind();
+      mplanEnsureRange();
+      return;
+    }
+    var rows = Array.isArray(TEAM.rows) ? TEAM.rows : [];
+    if(!rows.length){
       box.innerHTML = h + '<div class="crsub">مفيش داتا من الشيت لسه.</div>';
       mplanBind(); return;
     }
@@ -1334,37 +1347,27 @@ ol.steps li{margin-bottom:7px}
     mplanBind();
   }
   var mplanT = null;
-  function mplanRows(d){
-    if(TEAM.plans && TEAM.plans[d]) return TEAM.plans[d];
-    return null;
+  function teamFetchRange(){
+    var rg = teamRange(), d = mplanDay();
+    var f = rg.from || '', t = rg.to || '';
+    if(d){
+      if(f && d < f) f = d;
+      if(t && d > t) t = d;
+    }
+    return {from: f, to: t};
   }
-  function mplanLoadDay(d){
-    if(!MANAGER.url) return;
-    if(TEAM.plans && TEAM.plans[d]) return;
-    if(TEAM.pday === d) return;
-    TEAM.pday = d;
-    var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) +
-      '&from=' + d + '&to=' + d + '&_=' + Date.now();
-    fetch(u).then(function(r){ return r.json(); }).then(function(res){
-      TEAM.plans = TEAM.plans || {};
-      TEAM.plans[d] = (res && res.ok && Array.isArray(res.rows)) ? res.rows : [];
-      TEAM.pday = '';
-      renderMgrLists();
-    }).catch(function(){
-      TEAM.plans = TEAM.plans || {};
-      TEAM.plans[d] = [];
-      TEAM.pday = '';
-      renderMgrLists();
-    });
+  function mplanCovers(d){
+    if(!TEAM.rg) return false;
+    if(TEAM.rg.from && d < TEAM.rg.from) return false;
+    if(TEAM.rg.to && d > TEAM.rg.to) return false;
+    return true;
   }
   function mplanEnsureRange(){
-    var d = mplanDay(), f = $('mgrFrom'), t = $('mgrTo'), changed = false;
-    if(f && f.value && d < f.value){ f.value = d; changed = true; }
-    if(t && t.value && d > t.value){ t.value = d; changed = true; }
-    if(changed){
-      clearTimeout(mplanT);
-      mplanT = setTimeout(function(){ teamLoad(true); }, 400);
-    }
+    var d = mplanDay();
+    if(TEAM.loading) return;
+    if(mplanCovers(d)) return;
+    clearTimeout(mplanT);
+    mplanT = setTimeout(function(){ teamLoad(true); }, 350);
   }
   function mplanBind(){
     var p = $('mpPrev'), n = $('mpNext'), t = $('mpToday');
@@ -1454,7 +1457,8 @@ ol.steps li{margin-bottom:7px}
       var done = names.filter(function(n){ return g.done[n]; });
       var miss = names.filter(function(n){ return !g.done[n]; });
       html += '<div class="tgtrow"><div><div class="n">' + g.rep + ' · ' + g.d + '</div>' +
-        '<div class="m">' + (miss.length ? ('فاضل: ' + miss.join('، ')) : 'عمل الخطة كلها') + '</div></div>' +
+        '<div class="m">' + (g.d > todayYmd() ? ('لسه جاي · متخطط ' + names.length + ' هدف')
+          : (miss.length ? ('فاضل: ' + miss.join('، ')) : 'عمل الخطة كلها')) + '</div></div>' +
         '<div class="v">' + done.length + '<small>من ' + names.length + '</small></div></div>';
     });
     $('mgrPlanRows').innerHTML = html;
@@ -1494,21 +1498,37 @@ ol.steps li{margin-bottom:7px}
   }
   function teamLoad(quiet){
     if(!MANAGER.url){ renderTeam(); return; }
-    var rg = teamRange();
+    var rg = teamFetchRange();
     var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) +
       (rg.from ? '&from=' + rg.from : '') + (rg.to ? '&to=' + rg.to : '') + '&_=' + Date.now();
-    TEAM.msg = 'بيقرا...';
-    TEAM.plans = {};
+    TEAM.msg = 'بيقرا...'; TEAM.err = ''; TEAM.loading = true;
     renderTeam();
-    fetch(u).then(function(r){ return r.json(); }).then(function(res){
-      if(res && res.ok && Array.isArray(res.rows)){ TEAM.rows = res.rows; TEAM.msg = ''; }
-      else if(res && res.ok){
-        TEAM.rows = [];
-        TEAM.msg = 'السكريبت رجّع عدد بس (' + (res.rows != null ? res.rows : '؟') + ' صف) ومش رجّع الزيارات. محتاج نسخة السكريبت اللي بترجّع الصفوف.';
-      }
-      else { TEAM.rows = []; TEAM.msg = 'السكريبت رفض: ' + ((res && res.error) || 'خطأ'); }
+    teamTry(u, rg, 0);
+  }
+  function teamTry(u, rg, n){
+    fetch(u, {cache: 'no-store'}).then(function(r){
+      return r.text().then(function(txt){ return {code: r.status, txt: txt}; });
+    }).then(function(raw){
+      var res = null;
+      try{ res = JSON.parse(raw.txt); }catch(e){ res = null; }
+      if(!res) throw new Error('رد الشيت مش JSON (كود ' + raw.code + ')');
+      if(!res.ok) throw new Error(res.error || 'السكريبت رفض الطلب');
+      TEAM.rows = Array.isArray(res.rows) ? res.rows : [];
+      TEAM.msg = ''; TEAM.err = ''; TEAM.loading = false;
+      TEAM.rg = {from: rg.from || '', to: rg.to || ''};
       renderTeam();
-    }).catch(function(){ TEAM.rows = []; TEAM.msg = 'مش عارف يوصل للسكريبت'; renderTeam(); });
+      mplanEnsureRange();
+    }).catch(function(e){
+      if(n < 1){ setTimeout(function(){ teamTry(u, rg, n + 1); }, 1200); return; }
+      TEAM.rows = []; TEAM.loading = false;
+      var em = (e && e.message) ? e.message : '';
+      if(!em || /Failed to fetch|Load failed|NetworkError|Network request failed/i.test(em)){
+        em = 'المتصفح مش عارف يوصل للسكريبت (شبكة أو منع CORS)';
+      }
+      TEAM.err = em;
+      TEAM.msg = 'مش عارف يقرا الشيت';
+      renderTeam();
+    });
   }
   function renderTeamChips(){
     var box = $('mgrReps'); if(!box) return;
@@ -1521,7 +1541,7 @@ ol.steps li{margin-bottom:7px}
       }, true));
     });
   }
-  var TEAM = {rows: [], rep: '', msg: ''};
+  var TEAM = {rows: [], rep: '', msg: '', err: '', rg: null, loading: false};
 
   var curTab = 'new';
   function switchTab(t){
