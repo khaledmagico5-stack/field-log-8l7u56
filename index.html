@@ -552,7 +552,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1849';
+  var BUILD = '1850';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1334,10 +1334,10 @@ ol.steps li{margin-bottom:7px}
     var vs = ST.visits.slice().sort(function(a,b){ return b.c.localeCompare(a.c); }).slice(0,40);
     if(!vs.length){ box.appendChild(el('div','muted','لسه مفيش زيارات. ابدأ من تاب «زيارة».')); return; }
     vs.forEach(function(v){
-      var row = el('div','logrow');
+      var vType = v.type || '';
+      var row = el('div','logrow' + (vType ? ' t-' + vType : ''));
       var left = el('div');
       left.appendChild(el('div', null, v.name));
-      var vType = v.type || '';
       var vKind = kindTextFor(vType, v.kind);
       var dline = el('div','d', v.d + ' · ' + vKind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') + (v.synced? '' : ' · مش متزامن'));
       if(vType){
