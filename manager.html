@@ -405,13 +405,13 @@ ol.steps li{margin-bottom:7px}
   var PLANSYNC = { on:false };
   var PLAN_KIND = 'خطة اليوم';
   function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length; }
-  function pendingPlans(){
-    if(!PLANSYNC.on) return [];
-    var out = [];
-    Object.keys(ST.plans||{}).forEach(function(d){
-      (ST.plans[d]||[]).forEach(function(e){ if(!e.synced) out.push(e); });
-    });
-    return out;
+  // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
+  function pendingPlanDay(){
+    if(!PLANSYNC.on) return '';
+    var days = Object.keys(ST.plans||{}).filter(function(d){
+      return (ST.plans[d]||[]).some(function(e){ return !e.synced; });
+    }).sort();
+    return days.length ? days[0] : '';
   }
   function planPayloadOf(e, rep){
     return {id:e.id, d:e.d, rep:rep, type:e.type, name:e.name, kind:PLAN_KIND, spec:(e.spec||''), at:(e.at||'')};
@@ -433,15 +433,17 @@ ol.steps li{margin-bottom:7px}
     if(!SYNC.url || !SYNC.token){ if(!quiet) setSyncBar('المزامنة لسه مش متظبطة، الزيارات محفوظة على الموبايل'); return; }
     if(syncing) return;
     var q = ST.visits.filter(function(v){ return !v.synced; });
-    var pq = pendingPlans();
-    if(!q.length && !pq.length){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
+    var pday = pendingPlanDay();
+    if(!q.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
     if(navigator.onLine === false){ setSyncBar(q.length + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع'); return; }
     syncing = true;
-    setSyncBar('بيزامن ' + q.length + ' زيارة...');
+    setSyncBar(q.length ? ('بيزامن ' + q.length + ' زيارة...') : 'بيزامن الخطة...');
     var ids = q.map(function(v){ return v.id; });
-    var pids = pq.map(function(e){ return e.id; });
     var body = { token: SYNC.token, visits: q.map(payloadOf) };
-    if(pq.length) body.plans = pq.map(function(e){ return planPayloadOf(e, ST.rep); });
+    if(pday){
+      body.plans = (ST.plans[pday]||[]).map(function(e){ return planPayloadOf(e, ST.rep); });
+      body.planClear = pday;
+    }
     fetch(SYNC.url, {
       method:'POST',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -451,13 +453,11 @@ ol.steps li{margin-bottom:7px}
         if(res && res.ok){
           if(res.rep) applyServerRep(res.rep);
           ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0) v.synced = true; });
-          if(pids.length && res && res.plansOk){
-            Object.keys(ST.plans||{}).forEach(function(d){
-              (ST.plans[d]||[]).forEach(function(e){ if(pids.indexOf(e.id)>=0) e.synced = true; });
-            });
+          if(pday && res && res.plansOk){
+            (ST.plans[pday]||[]).forEach(function(e){ e.synced = true; });
           }
           save(ST);
-          setSyncBar('اتزامن ' + ids.length + ' زيارة ✓', true);
+          setSyncBar(ids.length ? ('اتزامن ' + ids.length + ' زيارة ✓') : 'الخطة اتزامنت ✓', true);
           setTimeout(function(){ if(pendingCount()===0) setSyncBar(''); }, 2500);
         } else {
           setSyncBar('السيرفر رفض: ' + ((res && res.error) || 'خطأ') + ' — الزيارات محفوظة وهنحاول تاني');
