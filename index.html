@@ -400,6 +400,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
+  var BUILD = '1646';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
   // لو اتحول لـ sheet، بيتحط هنا لينك القراءة والتوكن، والشاشة نفسها مش بتتغير.
@@ -1275,7 +1276,13 @@ ol.steps li{margin-bottom:7px}
       '<div class="dl">' + mplanLabel(d) + '</div>' +
       '<button class="chip sm" id="mpNext">›</button>' +
       (d === today ? '' : '<button class="chip sm" id="mpToday">النهاردة</button>') + '</div>';
-    var rows = TEAM.rows;
+    var rows = mplanRows(d);
+    if(rows === null){
+      box.innerHTML = h + '<div class="crsub">بيقرا خطة اليوم ده من الشيت...</div>';
+      mplanBind();
+      mplanLoadDay(d);
+      return;
+    }
     if(!Array.isArray(rows) || !rows.length){
       box.innerHTML = h + '<div class="crsub">مفيش داتا من الشيت لسه.</div>';
       mplanBind(); return;
@@ -1327,6 +1334,29 @@ ol.steps li{margin-bottom:7px}
     mplanBind();
   }
   var mplanT = null;
+  function mplanRows(d){
+    if(TEAM.plans && TEAM.plans[d]) return TEAM.plans[d];
+    return null;
+  }
+  function mplanLoadDay(d){
+    if(!MANAGER.url) return;
+    if(TEAM.plans && TEAM.plans[d]) return;
+    if(TEAM.pday === d) return;
+    TEAM.pday = d;
+    var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) +
+      '&from=' + d + '&to=' + d + '&_=' + Date.now();
+    fetch(u).then(function(r){ return r.json(); }).then(function(res){
+      TEAM.plans = TEAM.plans || {};
+      TEAM.plans[d] = (res && res.ok && Array.isArray(res.rows)) ? res.rows : [];
+      TEAM.pday = '';
+      renderMgrLists();
+    }).catch(function(){
+      TEAM.plans = TEAM.plans || {};
+      TEAM.plans[d] = [];
+      TEAM.pday = '';
+      renderMgrLists();
+    });
+  }
   function mplanEnsureRange(){
     var d = mplanDay(), f = $('mgrFrom'), t = $('mgrTo'), changed = false;
     if(f && f.value && d < f.value){ f.value = d; changed = true; }
@@ -1458,7 +1488,7 @@ ol.steps li{margin-bottom:7px}
           '<div class="d">' + (r.at || '') + '</div></div>';
       }).join('');
     }
-    if(st) st.textContent = TEAM.msg || (rows.length + ' زيارة في الفترة دي');
+    if(st) st.textContent = (TEAM.msg || (rows.length + ' زيارة في الفترة دي')) + ' · نسخة ' + BUILD;
     renderPlanVsActual(TEAM.rows || []);
     renderMgrLists();
   }
@@ -1466,8 +1496,9 @@ ol.steps li{margin-bottom:7px}
     if(!MANAGER.url){ renderTeam(); return; }
     var rg = teamRange();
     var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) +
-      (rg.from ? '&from=' + rg.from : '') + (rg.to ? '&to=' + rg.to : '');
+      (rg.from ? '&from=' + rg.from : '') + (rg.to ? '&to=' + rg.to : '') + '&_=' + Date.now();
     TEAM.msg = 'بيقرا...';
+    TEAM.plans = {};
     renderTeam();
     fetch(u).then(function(r){ return r.json(); }).then(function(res){
       if(res && res.ok && Array.isArray(res.rows)){ TEAM.rows = res.rows; TEAM.msg = ''; }
