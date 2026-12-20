@@ -113,6 +113,22 @@ ol.steps li{margin-bottom:7px}
 .covsplit .cr.tot{border-top:2px solid var(--mid);border-bottom:0;margin-top:2px;font-weight:700}
 .covsplit .cr.tot .cn{font-weight:700}
 /* --- خطة اليوم عند المدير --- */
+#mgrP-visits .salegrid{grid-template-columns:1fr 116px}
+#mgrP-visits .salegrid input{font-size:14px;padding:9px 4px}
+#mgrShell{display:grid;grid-template-columns:78px minmax(0,1fr);gap:9px;margin-top:10px;align-items:start}
+#mgrRail{position:sticky;top:6px;display:flex;flex-direction:column;gap:6px}
+#mgrRail button{width:100%;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:10px 2px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer}
+#mgrRail button[aria-current="true"]{background:var(--mid);color:#fff;border-color:var(--mid)}
+#mgrPanels{min-width:0}
+#mgrPanels>.card,#mgrPanels>.mgr-panel>.card{margin-top:0;margin-bottom:10px}
+#mgrP-plan #mgrTodayPlan{margin-top:0;border-top:0;padding-top:0}
+#mgrTopCard{padding:12px}
+#mgrTopCard .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#mgrTopCard .tile{background:var(--lite);border-radius:14px;padding:10px 11px}
+#mgrTopCard .tile .tl{font-size:12px;color:var(--ink2);font-weight:600}
+#mgrTopCard .tile .tv{font-size:22px;font-weight:800;color:var(--ink);line-height:1.25;margin-top:2px}
+#mgrTopCard .tile .ts{font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.35}
+#mgrTopCard .tile.warn{background:#fef3c7}
 #mgrTodayPlan{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 #mgrTodayPlan .crh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13.5px;color:var(--ink)}
 #mgrTodayPlan .crsub{font-size:12.5px;color:var(--ink2);margin-top:5px}
@@ -263,6 +279,15 @@ ol.steps li{margin-bottom:7px}
   </section>
 
   <section id="tab-team" class="hide">
+    <div class="card" id="mgrTopCard">
+      <div class="sgrid">
+        <div class="tile" id="tbTgt"><div class="tl">التارجت</div><div class="tv">—</div><div class="ts">علبة</div></div>
+        <div class="tile" id="tbSold"><div class="tl">البيع</div><div class="tv">—</div><div class="ts">—</div></div>
+        <div class="tile" id="tbVis"><div class="tl">الزيارات</div><div class="tv">—</div><div class="ts">—</div></div>
+        <div class="tile" id="tbPlan"><div class="tl">البلان</div><div class="tv">—</div><div class="ts">—</div></div>
+      </div>
+    </div>
+
     <div class="card hide" id="mgrSetup">
       <h2>ربط المتابعة بالسكريبت</h2>
       <div class="muted">الصق لينك الـWeb app بتاع سكريبت المتابعة (بينتهي بـ /exec)، مرة واحدة بس.</div>
@@ -270,56 +295,79 @@ ol.steps li{margin-bottom:7px}
       <button class="ghost" id="mgrSave">احفظ اللينك</button>
     </div>
 
-    <div class="card">
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-        <h2 style="margin:0">زيارات الفريق</h2>
-        <button class="chip sm" id="mgrRefresh">تحديث</button>
+    <div id="mgrShell">
+      <div id="mgrRail">
+        <button type="button" data-sec="visits">زيارات</button>
+        <button type="button" data-sec="lists">قوايم</button>
+        <button type="button" data-sec="plan">بلان</button>
+        <button type="button" data-sec="sale">بيع</button>
       </div>
-      <div class="chips" id="mgrReps" style="margin-top:10px"></div>
-      <div class="salegrid" style="margin-top:10px">
-        <label for="mgrFrom">من تاريخ</label><input id="mgrFrom" type="date" dir="ltr">
-        <label for="mgrTo">إلى تاريخ</label><input id="mgrTo" type="date" dir="ltr">
+      <div id="mgrPanels">
+
+        <div class="mgr-panel" id="mgrP-visits">
+          <div class="card">
+            <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">زيارات الفريق</h2>
+              <button class="chip sm" id="mgrRefresh">تحديث</button>
+            </div>
+            <div class="chips" id="mgrReps" style="margin-top:10px"></div>
+            <div class="salegrid" style="margin-top:10px">
+              <label for="mgrFrom">من تاريخ</label><input id="mgrFrom" type="date" dir="ltr">
+              <label for="mgrTo">إلى تاريخ</label><input id="mgrTo" type="date" dir="ltr">
+            </div>
+            <div class="muted" id="mgrState" style="margin-top:8px">—</div>
+          </div>
+          <div class="card">
+            <h2>عدد الزيارات لكل مندوب</h2>
+            <div id="mgrCounts" style="margin-top:6px"></div>
+          </div>
+          <div class="card">
+            <h2>الزيارات</h2>
+            <div id="mgrList" style="margin-top:6px"></div>
+          </div>
+        </div>
+
+        <div class="mgr-panel hide" id="mgrP-lists">
+          <div class="card" id="mgrListsCard">
+            <h2>قوائم المندوبين</h2>
+            <div class="muted" style="margin-top:4px">كل مندوب وكل اللي بيحمله: دكاترة وحسابات وصيدليات.</div>
+            <div class="chips" id="mgrListReps" style="margin-top:10px"></div>
+            <div class="muted" id="mgrListCount" style="margin-top:10px">—</div>
+            <input type="search" id="mgrListQ" placeholder="دوّر بالاسم" autocomplete="off" style="margin-top:10px">
+            <div id="mgrListBody"></div>
+          </div>
+        </div>
+
+        <div class="mgr-panel hide" id="mgrP-plan">
+          <div class="card">
+            <div class="muted" style="margin-bottom:6px">الخطة لمين؟</div>
+            <div class="chips" id="mgrPlanReps"></div>
+            <div id="mgrTodayPlan"></div>
+          </div>
+          <div class="card hide" id="mgrPlanCard">
+            <h2>الخطة مقابل التنفيذ</h2>
+            <div class="muted" id="mgrPlanNote" style="margin-top:6px">—</div>
+            <div id="mgrPlanRows" style="margin-top:6px"></div>
+          </div>
+        </div>
+
+        <div class="mgr-panel hide" id="mgrP-sale">
+          <div class="card" id="mgrSaleCard">
+            <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">البيع والهدف</h2>
+              <button class="chip sm" id="msRefresh">تحديث</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+              <button class="chip sm" id="msPrev">‹</button>
+              <div style="flex:1;text-align:center;font-weight:600;font-size:13px" id="msLabel">—</div>
+              <button class="chip sm" id="msNext">›</button>
+            </div>
+            <div class="muted" id="msNote" style="margin-top:8px">—</div>
+            <div id="msRows" style="margin-top:6px"></div>
+          </div>
+        </div>
+
       </div>
-      <div class="muted" id="mgrState" style="margin-top:8px">—</div>
-    </div>
-
-    <div class="card">
-      <h2>عدد الزيارات لكل مندوب</h2>
-      <div id="mgrCounts" style="margin-top:6px"></div>
-    </div>
-
-    <div class="card" id="mgrSaleCard">
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-        <h2 style="margin:0">البيع والهدف</h2>
-        <button class="chip sm" id="msRefresh">تحديث</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
-        <button class="chip sm" id="msPrev">‹</button>
-        <div style="flex:1;text-align:center;font-weight:600;font-size:13px" id="msLabel">—</div>
-        <button class="chip sm" id="msNext">›</button>
-      </div>
-      <div class="muted" id="msNote" style="margin-top:8px">—</div>
-      <div id="msRows" style="margin-top:6px"></div>
-    </div>
-
-    <div class="card hide" id="mgrPlanCard">
-      <h2>الخطة مقابل التنفيذ</h2>
-      <div class="muted" id="mgrPlanNote" style="margin-top:6px">—</div>
-      <div id="mgrPlanRows" style="margin-top:6px"></div>
-    </div>
-    <div class="card" id="mgrListsCard">
-      <h2>قوائم المندوبين</h2>
-      <div class="muted" style="margin-top:4px">كل مندوب وكل اللي بيحمله: دكاترة وحسابات وصيدليات.</div>
-      <div class="chips" id="mgrListReps" style="margin-top:10px"></div>
-      <div class="muted" id="mgrListCount" style="margin-top:10px">—</div>
-      <div id="mgrTodayPlan"></div>
-      <input type="search" id="mgrListQ" placeholder="دوّر بالاسم" autocomplete="off" style="margin-top:10px">
-      <div id="mgrListBody"></div>
-    </div>
-
-    <div class="card">
-      <h2>الزيارات</h2>
-      <div id="mgrList" style="margin-top:6px"></div>
     </div>
   </section>
 
@@ -414,7 +462,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1726';
+  var BUILD = '1746';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1265,6 +1313,17 @@ ol.steps li{margin-bottom:7px}
     });
     return keys;
   }
+  function mgrRepChips(targetId){
+    var box = $(targetId); if(!box) return;
+    box.innerHTML = '';
+    mgrListKeys().forEach(function(k){
+      box.appendChild(chipBtn(mgrListLabel(k), MLIST.key === k, function(){
+        MLIST.key = k; MLIST.q = '';
+        var q = $('mgrListQ'); if(q) q.value = '';
+        renderMgrLists();
+      }, true));
+    });
+  }
   function mgrListLabel(k){ return PLANLISTS[k].rep ? k : (k + ' (شاغر)'); }
   var MPLAN = {d:''};
   var WDAYS = ['الأحد','الاتنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -1456,18 +1515,15 @@ ol.steps li{margin-bottom:7px}
     card.classList.remove('hide');
     if(!MLIST.key || keys.indexOf(MLIST.key) < 0) MLIST.key = keys[0];
 
-    var chips = $('mgrListReps'); chips.innerHTML = '';
-    keys.forEach(function(k){
-      chips.appendChild(chipBtn(mgrListLabel(k), MLIST.key === k, function(){
-        MLIST.key = k; MLIST.q = ''; $('mgrListQ').value = ''; renderMgrLists();
-      }, true));
-    });
+    mgrRepChips('mgrListReps');
+    mgrRepChips('mgrPlanReps');
 
     var L = PLANLISTS[MLIST.key];
     var docs = L.doctors || [], accs = L.accounts || [], phs = L.pharmacies || [];
     $('mgrListCount').textContent = docs.length + ' دكتور · ' + accs.length + ' حساب · ' + phs.length + ' صيدلية'
       + ' · ' + (L.rep ? L.rep : 'شاغر') + ' · ' + (L.brick || '');
     renderMgrPlan(L.rep || '');
+    renderTopBox();
 
     var q = (MLIST.q || '').trim();
     function hit(s){ return !q || String(s).indexOf(q) >= 0; }
@@ -1537,6 +1593,68 @@ ol.steps li{margin-bottom:7px}
     $('mgrPlanRows').innerHTML = html;
     $('mgrPlanNote').textContent = 'الأيام اللي فيها خطة: ' + keys.length + ' · الخطة بتتسجل من تطبيق المندوب أول اليوم.';
   }
+  var MSEC = {key: 'visits'};
+  function mgrSetSec(k){
+    var keys = ['visits', 'lists', 'plan', 'sale'];
+    if(keys.indexOf(k) < 0) k = 'visits';
+    MSEC.key = k;
+    keys.forEach(function(x){
+      var p = $('mgrP-' + x);
+      if(p) p.classList.toggle('hide', x !== k);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#mgrRail button'), function(b){
+      if(b.getAttribute('data-sec') === k) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
+    try{ localStorage.setItem('copad_mgr_sec', k); }catch(e){}
+    if(k === 'plan') renderMgrLists();
+    if(k === 'sale') renderSale();
+    window.scrollTo(0, 0);
+  }
+  var MGRDET = {show: null};
+  function mgrSetDetails(show){
+    MGRDET.show = !!show;
+    Array.prototype.forEach.call(document.querySelectorAll('.mgr-detail'), function(c){
+      c.classList.toggle('hide', !show);
+    });
+    var b = $('mgrDetBtn'); if(b) b.textContent = show ? 'أقل ▲' : 'التفاصيل ▾';
+    try{ localStorage.setItem('copad_mgr_det', show ? '1' : '0'); }catch(e){}
+    if(show && ROLE === 'manager') renderPlanVsActual(TEAM.rows || []);
+  }
+  function mgrTile(id, val, sub, warn){
+    var el = $(id); if(!el) return;
+    var v = el.querySelector('.tv'), t = el.querySelector('.ts');
+    if(v) v.textContent = val;
+    if(t) t.textContent = sub;
+    el.classList.toggle('warn', !!warn);
+  }
+  function renderTopBox(){
+    if(ROLE !== 'manager') return;
+    var m = msaleMonth();
+    var tb = 0, tv2 = 0, sb = 0, have = 0, want = msaleReps().length;
+    msaleReps().forEach(function(rep){
+      var d = MSALE.data[rep + '|' + m];
+      if(!d) return;
+      if(Number(d.targetBoxes) > 0) have++;
+      tb += Number(d.targetBoxes) || 0;
+      tv2 += Number(d.targetValue) || 0;
+      sb += Number(d.boxes) || 0;
+    });
+    mgrTile('tbTgt', have ? fmt(tb) : '—',
+      have ? ('علبة · ' + fmt(tv2) + ' ج.م · ' + msaleLabel(m) + (have < want ? ' · ' + have + ' من ' + want : '')) : ('بيقرا ' + msaleLabel(m)));
+    mgrTile('tbSold', sb ? fmt(sb) : (have ? '0' : '—'),
+      sb ? ('علبة · ' + msaleLabel(m)) : (have ? ('مفيش بيع مسجل لشهر ' + msaleLabel(m)) : 'بيقرا...'),
+      !sb && have > 0);
+    var visits = teamVisits(TEAM.rows || []);
+    var f = ($('mgrFrom') || {}).value || '', t2 = ($('mgrTo') || {}).value || '';
+    function dm(v){ var p = String(v || '').split('-'); return p.length === 3 ? (parseInt(p[2], 10) + '/' + parseInt(p[1], 10)) : String(v || ''); }
+    mgrTile('tbVis', fmt(visits.length), (f || t2) ? ('من ' + (f ? dm(f) : 'البداية') + ' إلى ' + (t2 ? dm(t2) : 'النهاردة')) : 'الفترة كلها');
+    var d0 = mplanDay();
+    var planned = (TEAM.rows || []).concat((TEAM.dayRows && TEAM.dayRows[d0]) || []).filter(function(r){
+      return (r.kind || '') === PLAN_KIND && normDay(r.d) === normDay(d0);
+    }).length;
+    mgrTile('tbPlan', fmt(planned), mplanLabel(d0), !planned);
+  }
   var MSALE = {month: '', data: {}, loading: false, err: ''};
   function msaleMonth(){ if(!MSALE.month) MSALE.month = thisMonth(); return MSALE.month; }
   function msaleLabel(m){ return monthName(m) + ' ' + String(m).slice(0, 4); }
@@ -1587,6 +1705,7 @@ ol.steps li{margin-bottom:7px}
         '<div class="v">' + tp + '%<small>علب</small></div></div>';
     }
     box.innerHTML = rows || '<div class="muted">—</div>';
+    renderTopBox();
     if(note){
       if(MSALE.err) note.textContent = 'مش عارف يقرا الهدف والبيع: ' + MSALE.err;
       else if(MSALE.loading) note.textContent = 'بيقرا الهدف والبيع من الشيت...';
@@ -1646,6 +1765,7 @@ ol.steps li{margin-bottom:7px}
       }).join('');
     }
     if(st) st.textContent = (TEAM.msg || (rows.length + ' زيارة في الفترة دي')) + ' · نسخة ' + BUILD;
+    renderTopBox();
     renderPlanVsActual(TEAM.rows || []);
     renderMgrLists();
   }
@@ -1828,6 +1948,7 @@ ol.steps li{margin-bottom:7px}
     if(msN) msN.addEventListener('click', function(){ msaleShift(1); });
     renderSale();
     msaleLoad();
+    renderTopBox();
     $('mgrSave').addEventListener('click', function(){
       var v = (($('mgrUrl')||{}).value||'').trim();
       if(v.indexOf('http') !== 0){ toast('اللينك لازم يبدأ بـ https'); return; }
@@ -1837,6 +1958,12 @@ ol.steps li{margin-bottom:7px}
     });
     if(mf) mf.addEventListener('change', function(){ teamLoad(false); });
     if(mt) mt.addEventListener('change', function(){ teamLoad(false); });
+    Array.prototype.forEach.call(document.querySelectorAll('#mgrRail button'), function(b){
+      b.addEventListener('click', function(){ mgrSetSec(b.getAttribute('data-sec')); });
+    });
+    var sec0 = 'visits';
+    try{ sec0 = localStorage.getItem('copad_mgr_sec') || 'visits'; }catch(e){}
+    mgrSetSec(sec0);
   }
 
 
