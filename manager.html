@@ -122,6 +122,8 @@ ol.steps li{margin-bottom:7px}
 #mgrPanels{min-width:0}
 #mgrPanels>.card,#mgrPanels>.mgr-panel>.card{margin-top:0;margin-bottom:10px}
 #mgrP-plan #mgrTodayPlan{margin-top:0;border-top:0;padding-top:0}
+#mgrPanels .tgtrow.vac .n{color:var(--ink2)}
+#mgrPanels .tgtrow.vac{background:#fbfbfa}
 #mgrTopCard{padding:12px}
 #mgrTopCard .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #mgrTopCard .tile{background:var(--lite);border-radius:14px;padding:10px 11px}
@@ -475,7 +477,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1752';
+  var BUILD = '1759';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1618,9 +1620,10 @@ ol.steps li{margin-bottom:7px}
     var m = msaleMonth();
     var mlab = $('tgMonth'); if(mlab) mlab.textContent = msaleLabel(m);
     var rows = '', totB = 0, totV = 0, have = 0;
-    msaleReps().forEach(function(rep){
+    msaleAll().forEach(function(rep){
+      var isVac = (rep === VACANT_REP);
       var d = MSALE.data[rep + '|' + m];
-      var t = terrTargetOf(rep);
+      var t = terrTargetOf(rep) || (isVac ? terrVacant() : null);
       var tb = d ? (Number(d.targetBoxes) || 0) : 0;
       var tv = d ? (Number(d.targetValue) || 0) : 0;
       var split = (t && t.target) ? t.target : null;
@@ -1629,7 +1632,9 @@ ol.steps li{margin-bottom:7px}
       var splitOk = !!split && splitSum > 0 && (tb === 0 || splitSum === tb);
       if(tb) have++;
       totB += tb; totV += tv;
-      rows += '<div class="tgtrow"><div><div class="n">' + esc(rep) + (t && t.name ? ' <span style="font-weight:400;font-size:11.5px;color:var(--ink2)">· ' + esc(t.name) + '</span>' : '') + '</div>' +
+      rows += '<div class="tgtrow' + (isVac ? ' vac' : '') + '"><div><div class="n">' + (isVac ? 'وسط البلد' : esc(rep)) +
+        (isVac ? ' <span class="tag">شاغر</span>' : '') +
+        (!isVac && t && t.name ? ' <span style="font-weight:400;font-size:11.5px;color:var(--ink2)">· ' + esc(t.name) + '</span>' : '') + '</div>' +
         (tb
           ? ('<div class="m">هدف ' + fmt(tb) + ' علبة · ' + fmt(tv) + ' ج.م</div>')
           : ('<div class="m">مفيش هدف بالاسم ده في تاب «التارجت».</div>')) +
@@ -1643,7 +1648,7 @@ ol.steps li{margin-bottom:7px}
     });
     if(totB){
       rows += '<div class="tgtrow" style="border-top:2px solid var(--line)"><div>' +
-        '<div class="n">' + (have === msaleReps().length ? 'الأربعة مع بعض' : 'المجموع على ' + have + ' من ' + msaleReps().length) + '</div>' +
+        '<div class="n">' + (have === msaleAll().length ? 'الأربعة + وسط البلد' : 'المجموع على ' + have + ' من ' + msaleAll().length) + '</div>' +
         '<div class="m">هدف ' + fmt(totB) + ' علبة · ' + fmt(totV) + ' ج.م</div></div>' +
         '<div class="v">' + fmt(totB) + '<small>علبة</small></div></div>';
     }
@@ -1694,8 +1699,8 @@ ol.steps li{margin-bottom:7px}
   function renderTopBox(){
     if(ROLE !== 'manager') return;
     var m = msaleMonth();
-    var tb = 0, tv2 = 0, sb = 0, have = 0, want = msaleReps().length;
-    msaleReps().forEach(function(rep){
+    var tb = 0, tv2 = 0, sb = 0, have = 0, want = msaleAll().length;
+    msaleAll().forEach(function(rep){
       var d = MSALE.data[rep + '|' + m];
       if(!d) return;
       if(Number(d.targetBoxes) > 0) have++;
@@ -1732,12 +1737,19 @@ ol.steps li{margin-bottom:7px}
     msaleLoad();
   }
   function msaleReps(){ return REPS.filter(function(r){ return !!r; }); }
+  var VACANT_REP = 'شاغر — وسط البلد';
+  function msaleAll(){ return msaleReps().concat([VACANT_REP]); }
+  function terrVacant(){
+    for(var i = 0; i < TERR.length; i++){ if(!TERR[i].rep) return TERR[i]; }
+    return null;
+  }
   function renderSale(){
     var box = $('msRows'); if(!box) return;
     var lab = $('msLabel'); if(lab) lab.textContent = msaleLabel(msaleMonth());
     var note = $('msNote');
     var rows = '', tot = {tb: 0, sb: 0, tv: 0, sv: 0, n: 0}, any = false;
-    msaleReps().forEach(function(rep){
+    msaleAll().forEach(function(rep){
+      var isVac = (rep === VACANT_REP);
       var d = MSALE.data[rep + '|' + msaleMonth()];
       if(!d) return;
       var tb = Number(d.targetBoxes) || 0, sb = Number(d.boxes) || 0;
@@ -1749,7 +1761,8 @@ ol.steps li{margin-bottom:7px}
       if(sb || sv) any = true;
       if(hasTgt) tot.n++;
       tot.tb += tb; tot.sb += sb; tot.tv += tv; tot.sv += sv;
-      rows += '<div class="tgtrow"><div><div class="n">' + esc(rep) + '</div>' +
+      rows += '<div class="tgtrow' + (isVac ? ' vac' : '') + '"><div><div class="n">' + (isVac ? 'وسط البلد' : esc(rep)) +
+        (isVac ? ' <span class="tag">شاغر</span>' : '') + '</div>' +
         (hasTgt
           ? ('<div class="m">هدف ' + fmt(tb) + ' علبة · اتباع ' + fmt(sb) + ' · فاضل ' + fmt(gap) + '</div>' +
              '<div class="mini' + (pct < 50 ? ' low' : '') + '"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
@@ -1762,7 +1775,7 @@ ol.steps li{margin-bottom:7px}
     if(tot.tb){
       var tp = Math.round(tot.sb / tot.tb * 100);
       rows += '<div class="tgtrow" style="border-top:2px solid var(--line)"><div>' +
-        '<div class="n">' + (tot.n === msaleReps().length ? 'الأربعة مع بعض' : 'المجموع على ' + tot.n + ' من ' + msaleReps().length) + '</div>' +
+        '<div class="n">' + (tot.n === msaleAll().length ? 'الأربعة + وسط البلد' : 'المجموع على ' + tot.n + ' من ' + msaleAll().length) + '</div>' +
         '<div class="m">هدف ' + fmt(tot.tb) + ' علبة · اتباع ' + fmt(tot.sb) + ' · فاضل ' + fmt(Math.max(0, tot.tb - tot.sb)) + '</div>' +
         '<div class="m">بالقيمة ' + fmt(tot.sv) + ' من ' + fmt(tot.tv) + ' ج.م</div></div>' +
         '<div class="v">' + tp + '%<small>علب</small></div></div>';
@@ -1779,7 +1792,7 @@ ol.steps li{margin-bottom:7px}
   }
   function msaleLoad(){
     if(!MANAGER.url){ MSALE.err = 'مفيش لينك سكريبت'; renderSale(); return; }
-    var reps = msaleReps(), m = msaleMonth(), i = 0;
+    var reps = msaleAll(), m = msaleMonth(), i = 0;
     MSALE.loading = true; MSALE.err = '';
     renderSale();
     function next(){
