@@ -112,6 +112,17 @@ ol.steps li{margin-bottom:7px}
 .covsplit .cp{min-width:48px;text-align:left;font-weight:700;color:var(--mid);white-space:nowrap}
 .covsplit .cr.tot{border-top:2px solid var(--mid);border-bottom:0;margin-top:2px;font-weight:700}
 .covsplit .cr.tot .cn{font-weight:700}
+/* --- خطة اليوم عند المدير --- */
+#mgrTodayPlan{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#mgrTodayPlan .crh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13.5px;color:var(--ink)}
+#mgrTodayPlan .crsub{font-size:12.5px;color:var(--ink2);margin-top:5px}
+#mgrTodayPlan .daybar{display:flex;align-items:center;gap:8px;margin-top:8px}
+#mgrTodayPlan .daybar .dl{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;color:var(--ink)}
+#mgrTodayPlan .cr2{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+#mgrTodayPlan .cr2:last-child{border-bottom:0}
+#mgrTodayPlan .cr2 .tick{width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:var(--lite);color:var(--ink2);flex:0 0 auto}
+#mgrTodayPlan .cr2.on .tick{background:var(--mid);color:#fff}
+#mgrTodayPlan .cr2.on{color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -281,6 +292,7 @@ ol.steps li{margin-bottom:7px}
       <div class="muted" style="margin-top:4px">كل مندوب وكل اللي بيحمله: دكاترة وحسابات وصيدليات.</div>
       <div class="chips" id="mgrListReps" style="margin-top:10px"></div>
       <div class="muted" id="mgrListCount" style="margin-top:10px">—</div>
+      <div id="mgrTodayPlan"></div>
       <input type="search" id="mgrListQ" placeholder="دوّر بالاسم" autocomplete="off" style="margin-top:10px">
       <div id="mgrListBody"></div>
     </div>
@@ -1185,6 +1197,69 @@ ol.steps li{margin-bottom:7px}
     return keys;
   }
   function mgrListLabel(k){ return PLANLISTS[k].rep ? k : (k + ' (شاغر)'); }
+  var MPLAN = {d:''};
+  var WDAYS = ['الأحد','الاتنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  function mplanDay(){ if(!MPLAN.d) MPLAN.d = todayYmd(); return MPLAN.d; }
+  function mplanShift(n){
+    var p = mplanDay().split('-');
+    var dt = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+    dt.setDate(dt.getDate() + n);
+    MPLAN.d = dt.getFullYear() + '-' + ('0'+(dt.getMonth()+1)).slice(-2) + '-' + ('0'+dt.getDate()).slice(-2);
+  }
+  function mplanLabel(d){
+    var p = d.split('-');
+    var dt = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+    return WDAYS[dt.getDay()] + ' ' + parseInt(p[2],10) + ' ' + monthLabel(p[0]+'-'+p[1]);
+  }
+  function renderMgrPlan(rep){
+    var box = $('mgrTodayPlan'); if(!box) return;
+    var d = mplanDay();
+    var today = todayYmd();
+    var isFuture = d > today, isPast = d < today;
+    var h = '<div class="crh"><span>خطة اليوم</span><span class="pill" style="background:var(--lite);color:var(--mid)">' +
+      (isFuture ? 'لسه جاي' : (isPast ? 'يوم فات' : 'النهاردة')) + '</span></div>' +
+      '<div class="daybar"><button class="chip sm" id="mpPrev">‹</button>' +
+      '<div class="dl">' + mplanLabel(d) + '</div>' +
+      '<button class="chip sm" id="mpNext">›</button>' +
+      (d === today ? '' : '<button class="chip sm" id="mpToday">النهاردة</button>') + '</div>';
+    var rows = TEAM.rows;
+    if(!Array.isArray(rows) || !rows.length){
+      box.innerHTML = h + '<div class="crsub">مفيش داتا من الشيت لسه.</div>';
+      mplanBind(); return;
+    }
+    if(!rep){
+      box.innerHTML = h + '<div class="crsub">المنطقة دي شاغرة، مفيش مندوب يخطط عليها.</div>';
+      mplanBind(); return;
+    }
+    var names = [], seen = {}, done = {}, vcount = 0;
+    rows.forEach(function(r){
+      if((r.rep || '') !== rep || (r.d || '') !== d) return;
+      if((r.kind || '') === PLAN_KIND){ if(r.name && !seen[r.name]){ seen[r.name] = 1; names.push(r.name); } }
+      else if(r.name){ done[r.name] = 1; vcount++; }
+    });
+    if(!names.length){
+      box.innerHTML = h + '<div class="crsub">مفيش خطة مسجلة للمندوب ده في اليوم ده.' +
+        (isPast ? '' : ' الخطة بتتسجل من تطبيق المندوب.') + '</div>' +
+        (vcount ? '<div class="crsub">زيارات اليوم ده: ' + vcount + '</div>' : '');
+      mplanBind(); return;
+    }
+    var got = names.filter(function(n){ return done[n]; }).length;
+    var pct = Math.round(got*100/names.length);
+    h += '<div class="crsub"><b>' + got + '</b> من <b>' + names.length + '</b> اتزاروا · ' + (names.length-got) + ' فاضل</div>' +
+      '<div class="bar" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>';
+    names.forEach(function(n){
+      h += '<div class="cr2' + (done[n] ? ' on' : '') + '"><span class="tick">' + (done[n] ? '✓' : '○') + '</span>' +
+        '<span>' + esc(n) + '</span></div>';
+    });
+    box.innerHTML = h;
+    mplanBind();
+  }
+  function mplanBind(){
+    var p = $('mpPrev'), n = $('mpNext'), t = $('mpToday');
+    if(p) p.addEventListener('click', function(){ mplanShift(-1); renderMgrLists(); });
+    if(n) n.addEventListener('click', function(){ mplanShift(1); renderMgrLists(); });
+    if(t) t.addEventListener('click', function(){ MPLAN.d = todayYmd(); renderMgrLists(); });
+  }
   function renderMgrLists(){
     if(ROLE !== 'manager') return;
     var card = $('mgrListsCard'); if(!card) return;
@@ -1204,6 +1279,7 @@ ol.steps li{margin-bottom:7px}
     var docs = L.doctors || [], accs = L.accounts || [], phs = L.pharmacies || [];
     $('mgrListCount').textContent = docs.length + ' دكتور · ' + accs.length + ' حساب · ' + phs.length + ' صيدلية'
       + ' · ' + (L.rep ? L.rep : 'شاغر') + ' · ' + (L.brick || '');
+    renderMgrPlan(L.rep || '');
 
     var q = (MLIST.q || '').trim();
     function hit(s){ return !q || String(s).indexOf(q) >= 0; }
@@ -1302,6 +1378,7 @@ ol.steps li{margin-bottom:7px}
     }
     if(st) st.textContent = TEAM.msg || (rows.length + ' زيارة في الفترة دي');
     renderPlanVsActual(TEAM.rows || []);
+    renderMgrLists();
   }
   function teamLoad(quiet){
     if(!MANAGER.url){ renderTeam(); return; }
