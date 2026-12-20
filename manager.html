@@ -1300,6 +1300,15 @@ ol.steps li{margin-bottom:7px}
       mplanBind(); return;
     }
     var got = names.filter(function(n){ return done[n]; }).length;
+    if(isFuture){
+      h += '<div class="crsub">متخطط <b>' + names.length + '</b> هدف · لسه جاي</div>';
+      names.forEach(function(n){
+        h += '<div class="cr2"><span class="tick">•</span><span>' + esc(n) + '</span></div>';
+      });
+      box.innerHTML = h;
+      mplanBind();
+      return;
+    }
     var pct = Math.round(got*100/names.length);
     h += '<div class="crsub"><b>' + got + '</b> من <b>' + names.length + '</b> اتزاروا · ' + (names.length-got) + ' فاضل</div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>';
@@ -1317,10 +1326,16 @@ ol.steps li{margin-bottom:7px}
     box.innerHTML = h;
     mplanBind();
   }
+  function mplanEnsureRange(){
+    var d = mplanDay(), f = $('mgrFrom'), t = $('mgrTo'), changed = false;
+    if(f && f.value && d < f.value){ f.value = d; changed = true; }
+    if(t && t.value && d > t.value){ t.value = d; changed = true; }
+    if(changed) teamLoad(true);
+  }
   function mplanBind(){
     var p = $('mpPrev'), n = $('mpNext'), t = $('mpToday');
-    if(p) p.addEventListener('click', function(){ mplanShift(-1); renderMgrLists(); });
-    if(n) n.addEventListener('click', function(){ mplanShift(1); renderMgrLists(); });
+    if(p) p.addEventListener('click', function(){ mplanShift(-1); mplanEnsureRange(); renderMgrLists(); });
+    if(n) n.addEventListener('click', function(){ mplanShift(1); mplanEnsureRange(); renderMgrLists(); });
     if(t) t.addEventListener('click', function(){ MPLAN.d = todayYmd(); renderMgrLists(); });
   }
   function renderMgrLists(){
