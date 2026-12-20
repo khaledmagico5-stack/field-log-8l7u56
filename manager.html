@@ -288,6 +288,20 @@ ol.steps li{margin-bottom:7px}
       <div id="mgrCounts" style="margin-top:6px"></div>
     </div>
 
+    <div class="card" id="mgrSaleCard">
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0">البيع والهدف</h2>
+        <button class="chip sm" id="msRefresh">تحديث</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <button class="chip sm" id="msPrev">‹</button>
+        <div style="flex:1;text-align:center;font-weight:600;font-size:13px" id="msLabel">—</div>
+        <button class="chip sm" id="msNext">›</button>
+      </div>
+      <div class="muted" id="msNote" style="margin-top:8px">—</div>
+      <div id="msRows" style="margin-top:6px"></div>
+    </div>
+
     <div class="card hide" id="mgrPlanCard">
       <h2>الخطة مقابل التنفيذ</h2>
       <div class="muted" id="mgrPlanNote" style="margin-top:6px">—</div>
@@ -400,7 +414,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1712';
+  var BUILD = '1726';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1523,6 +1537,86 @@ ol.steps li{margin-bottom:7px}
     $('mgrPlanRows').innerHTML = html;
     $('mgrPlanNote').textContent = 'الأيام اللي فيها خطة: ' + keys.length + ' · الخطة بتتسجل من تطبيق المندوب أول اليوم.';
   }
+  var MSALE = {month: '', data: {}, loading: false, err: ''};
+  function msaleMonth(){ if(!MSALE.month) MSALE.month = thisMonth(); return MSALE.month; }
+  function msaleLabel(m){ return monthName(m) + ' ' + String(m).slice(0, 4); }
+  function msaleShift(n){
+    var p = msaleMonth().split('-');
+    var y = parseInt(p[0], 10), m = parseInt(p[1], 10) + n;
+    y += Math.floor((m - 1) / 12);
+    m = ((m - 1) % 12 + 12) % 12 + 1;
+    MSALE.month = y + '-' + ('0' + m).slice(-2);
+    MSALE.err = '';
+    renderSale();
+    msaleLoad();
+  }
+  function msaleReps(){ return REPS.filter(function(r){ return !!r; }); }
+  function renderSale(){
+    var box = $('msRows'); if(!box) return;
+    var lab = $('msLabel'); if(lab) lab.textContent = msaleLabel(msaleMonth());
+    var note = $('msNote');
+    var rows = '', tot = {tb: 0, sb: 0, tv: 0, sv: 0, n: 0}, any = false;
+    msaleReps().forEach(function(rep){
+      var d = MSALE.data[rep + '|' + msaleMonth()];
+      if(!d) return;
+      var tb = Number(d.targetBoxes) || 0, sb = Number(d.boxes) || 0;
+      var tv = Number(d.targetValue) || 0, sv = Number(d.value) || 0;
+      var hasTgt = tb > 0;
+      var gap = Math.max(0, tb - sb);
+      var pct = hasTgt ? Math.round(sb / tb * 100) : 0;
+      var sc = Math.round((Number(d.score) || 0) * 100);
+      if(sb || sv) any = true;
+      if(hasTgt) tot.n++;
+      tot.tb += tb; tot.sb += sb; tot.tv += tv; tot.sv += sv;
+      rows += '<div class="tgtrow"><div><div class="n">' + esc(rep) + '</div>' +
+        (hasTgt
+          ? ('<div class="m">هدف ' + fmt(tb) + ' علبة · اتباع ' + fmt(sb) + ' · فاضل ' + fmt(gap) + '</div>' +
+             '<div class="mini' + (pct < 50 ? ' low' : '') + '"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+             '<div class="m">بالقيمة ' + fmt(sv) + ' من ' + fmt(tv) + ' ج.م · السكور ' + sc + ' من 100</div>')
+          : ('<div class="m">مفيش هدف بالاسم ده في تاب «التارجت» — الاسم مختلف هناك.</div>' +
+             '<div class="m">اتباع ' + fmt(sb) + ' علبة · ' + fmt(sv) + ' ج.م</div>')) +
+        '</div>' +
+        '<div class="v">' + (hasTgt ? (pct + '%<small>علب</small>') : '—') + '</div></div>';
+    });
+    if(tot.tb){
+      var tp = Math.round(tot.sb / tot.tb * 100);
+      rows += '<div class="tgtrow" style="border-top:2px solid var(--line)"><div>' +
+        '<div class="n">' + (tot.n === msaleReps().length ? 'الأربعة مع بعض' : 'المجموع على ' + tot.n + ' من ' + msaleReps().length) + '</div>' +
+        '<div class="m">هدف ' + fmt(tot.tb) + ' علبة · اتباع ' + fmt(tot.sb) + ' · فاضل ' + fmt(Math.max(0, tot.tb - tot.sb)) + '</div>' +
+        '<div class="m">بالقيمة ' + fmt(tot.sv) + ' من ' + fmt(tot.tv) + ' ج.م</div></div>' +
+        '<div class="v">' + tp + '%<small>علب</small></div></div>';
+    }
+    box.innerHTML = rows || '<div class="muted">—</div>';
+    if(note){
+      if(MSALE.err) note.textContent = 'مش عارف يقرا الهدف والبيع: ' + MSALE.err;
+      else if(MSALE.loading) note.textContent = 'بيقرا الهدف والبيع من الشيت...';
+      else if(!any) note.textContent = 'مفيش مبيعات مسجلة للشهر ده في تاب «بيع». الأرقام فوق أهداف من تاب «التارجت» بس، والفرق هو الهدف كله.';
+      else note.textContent = 'الهدف من تاب «التارجت» والبيع من تاب «بيع» · شهر ' + msaleLabel(msaleMonth()) + '.';
+    }
+  }
+  function msaleLoad(){
+    if(!MANAGER.url){ MSALE.err = 'مفيش لينك سكريبت'; renderSale(); return; }
+    var reps = msaleReps(), m = msaleMonth(), i = 0;
+    MSALE.loading = true; MSALE.err = '';
+    renderSale();
+    function next(){
+      if(i >= reps.length){ MSALE.loading = false; renderSale(); return; }
+      var rep = reps[i++];
+      var u = MANAGER.url + '?action=score&token=' + encodeURIComponent(MANAGER.token) +
+        '&rep=' + encodeURIComponent(rep) + '&month=' + encodeURIComponent(m) + '&_=' + Date.now();
+      fetch(u, {cache: 'no-store'}).then(function(r){ return r.text(); }).then(function(txt){
+        var res = null;
+        try{ res = JSON.parse(txt); }catch(e){ res = null; }
+        if(!res || !res.ok) throw new Error((res && res.error) ? res.error : 'رد السكريبت مش JSON');
+        MSALE.data[rep + '|' + m] = res;
+        next();
+      }).catch(function(e){
+        MSALE.err = (e && e.message) ? e.message : 'مش عارف يوصل للسكريبت';
+        next();
+      });
+    }
+    next();
+  }
   function renderTeam(){
     if(ROLE !== 'manager') return;
     var setup = $('mgrSetup');
@@ -1728,6 +1822,12 @@ ol.steps li{margin-bottom:7px}
     renderTeamChips(); renderTeam(); renderMgrLists(); teamLoad(true);
     $('mgrListQ').addEventListener('input', function(){ MLIST.q = this.value || ''; renderMgrLists(); });
     $('mgrRefresh').addEventListener('click', function(){ teamLoad(false); });
+    var msR = $('msRefresh'), msP = $('msPrev'), msN = $('msNext');
+    if(msR) msR.addEventListener('click', function(){ MSALE.data = {}; msaleLoad(); });
+    if(msP) msP.addEventListener('click', function(){ msaleShift(-1); });
+    if(msN) msN.addEventListener('click', function(){ msaleShift(1); });
+    renderSale();
+    msaleLoad();
     $('mgrSave').addEventListener('click', function(){
       var v = (($('mgrUrl')||{}).value||'').trim();
       if(v.indexOf('http') !== 0){ toast('اللينك لازم يبدأ بـ https'); return; }
