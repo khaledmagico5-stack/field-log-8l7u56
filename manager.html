@@ -400,7 +400,8 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1701';
+  var BUILD = '1712';
+  var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
   // لو اتحول لـ sheet، بيتحط هنا لينك القراءة والتوكن، والشاشة نفسها مش بتتغير.
@@ -1312,7 +1313,8 @@ ol.steps li{margin-bottom:7px}
       '<div class="daybar"><button class="chip sm" id="mpPrev">‹</button>' +
       '<div class="dl">' + mplanLabel(d) + '</div>' +
       '<button class="chip sm" id="mpNext">›</button>' +
-      (d === today ? '' : '<button class="chip sm" id="mpToday">النهاردة</button>') + '</div>';
+      (d === today ? '' : '<button class="chip sm" id="mpToday">النهاردة</button>') + '</div>' +
+      (TEAM.note ? '<div class="crsub" style="color:#92400e">' + esc(TEAM.note) + '</div>' : '');
     if(!MANAGER.url){
       box.innerHTML = h + '<div class="crsub">حط لينك السكريبت الأول فوق.</div>';
       mplanBind(); return;
@@ -1570,7 +1572,21 @@ ol.steps li{margin-bottom:7px}
       try{ res = JSON.parse(raw.txt); }catch(e){ res = null; }
       if(!res) throw new Error('رد الشيت مش JSON (كود ' + raw.code + ')');
       if(!res.ok) throw new Error(res.error || 'السكريبت رفض الطلب');
-      TEAM.rows = Array.isArray(res.rows) ? res.rows : [];
+      var rowsIn = Array.isArray(res.rows) ? res.rows : [];
+      var hasPlan = rowsIn.some(function(x){ return (x.kind || '') === PLAN_KIND; });
+      if(!hasPlan && MANAGER.script && MANAGER.url !== MANAGER.script && !TEAM.switched){
+        TEAM.switched = true;
+        MANAGER.stale = MANAGER.url;
+        MANAGER.url = MANAGER.script;
+        try{ localStorage.setItem('copad_mgr_url', MANAGER.url); }catch(e){}
+        TEAM.note = 'اللينك اللي على الجهاز ده كان بيقرا الزيارات بس من غير خطة، فاتحول للينك السكريبت الجديد (' + MANAGER.script.slice(-12) + ').';
+        TEAM.loading = false;
+        var mu2 = $('mgrUrl'); if(mu2) mu2.value = MANAGER.url;
+        renderTeam();
+        teamLoad(true);
+        return;
+      }
+      TEAM.rows = rowsIn;
       TEAM.msg = ''; TEAM.err = ''; TEAM.loading = false;
       TEAM.rg = {from: rg.from || '', to: rg.to || ''};
       renderTeam();
@@ -1598,7 +1614,8 @@ ol.steps li{margin-bottom:7px}
       }, true));
     });
   }
-  var TEAM = {rows: [], rep: '', msg: '', err: '', rg: null, loading: false, dayDone: {}, dayRows: {}};
+  var TEAM = {rows: [], rep: '', msg: '', err: '', rg: null, loading: false, dayDone: {}, dayRows: {},
+              note: '', switched: false};
 
   var curTab = 'new';
   function switchTab(t){
@@ -1700,7 +1717,11 @@ ol.steps li{margin-bottom:7px}
     $('tab-team').classList.remove('hide');
     $('repLine').textContent = 'خالد عبد الرحمن · المدير';
     $('todayPill').textContent = 'متابعة';
-    MANAGER.url = localStorage.getItem('copad_mgr_url') || '';
+    MANAGER.script = SCRIPT_URL;
+    MANAGER.url = localStorage.getItem('copad_mgr_url') || SCRIPT_URL;
+    MANAGER.stale = (MANAGER.url && SCRIPT_URL && MANAGER.url !== SCRIPT_URL) ? MANAGER.url : '';
+    var mu = $('mgrUrl');
+    if(mu && !mu.value) mu.value = MANAGER.url;
     var mf = $('mgrFrom'), mt = $('mgrTo');
     if(mf && !mf.value){ var n = new Date(); mf.value = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-01'; }
     if(mt && !mt.value){ var n2 = new Date(); mt.value = n2.getFullYear() + '-' + String(n2.getMonth()+1).padStart(2,'0') + '-' + String(n2.getDate()).padStart(2,'0'); }
@@ -1710,7 +1731,9 @@ ol.steps li{margin-bottom:7px}
     $('mgrSave').addEventListener('click', function(){
       var v = (($('mgrUrl')||{}).value||'').trim();
       if(v.indexOf('http') !== 0){ toast('اللينك لازم يبدأ بـ https'); return; }
-      MANAGER.url = v; localStorage.setItem('copad_mgr_url', v); renderTeam(); teamLoad(false);
+      MANAGER.url = v; MANAGER.stale = (v !== MANAGER.script) ? v : '';
+      TEAM.switched = false; TEAM.note = '';
+      localStorage.setItem('copad_mgr_url', v); renderTeam(); teamLoad(false);
     });
     if(mf) mf.addEventListener('change', function(){ teamLoad(false); });
     if(mt) mt.addEventListener('change', function(){ teamLoad(false); });
