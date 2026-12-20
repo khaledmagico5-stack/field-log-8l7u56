@@ -403,7 +403,7 @@ ol.steps li{margin-bottom:7px}
   // ---------- sync ----------
   var syncing = false;
   // الخطة بتتبعت للشيت بس لما السكريبت يبقى بيستقبلها. لحد ساعتها بتفضل على الموبايل.
-  var PLANSYNC = { on:false };
+  var PLANSYNC = { on:true };
   var PLAN_KIND = 'خطة اليوم';
   function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length; }
   // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
