@@ -393,9 +393,10 @@ ol.steps li{margin-bottom:7px}
       return {rep:rep, code:(typeof s.code==='string'?s.code:''),
               visits:Array.isArray(s.visits)?s.visits:[],
               plans:(s.plans&&typeof s.plans==='object')?s.plans:{},
+              planDirty:(s.planDirty&&typeof s.planDirty==='object')?s.planDirty:{},
               sales:(s.sales&&typeof s.sales==='object')?s.sales:{},
               sheetSales:(s.sheetSales&&typeof s.sheetSales==='object')?s.sheetSales:{}};
-    }catch(e){ return {rep:'', visits:[], plans:{}}; }
+    }catch(e){ return {rep:'', visits:[], plans:{}, planDirty:{}}; }
   }
   function save(st){ localStorage.setItem(KEY, JSON.stringify(st)); }
 
@@ -408,8 +409,9 @@ ol.steps li{margin-bottom:7px}
   // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
   function pendingPlanDay(){
     if(!PLANSYNC.on) return '';
+    var dirty = ST.planDirty || {};
     var days = Object.keys(ST.plans||{}).filter(function(d){
-      return (ST.plans[d]||[]).some(function(e){ return !e.synced; });
+      return dirty[d] || (ST.plans[d]||[]).some(function(e){ return !e.synced; });
     }).sort();
     return days.length ? days[0] : '';
   }
@@ -439,7 +441,7 @@ ol.steps li{margin-bottom:7px}
     syncing = true;
     setSyncBar(q.length ? ('بيزامن ' + q.length + ' زيارة...') : 'بيزامن الخطة...');
     var ids = q.map(function(v){ return v.id; });
-    var body = { token: SYNC.token, visits: q.map(payloadOf) };
+    var body = { token: SYNC.token, rep: ST.rep, visits: q.map(payloadOf) };
     if(pday){
       body.plans = (ST.plans[pday]||[]).map(function(e){ return planPayloadOf(e, ST.rep); });
       body.planClear = pday;
@@ -455,6 +457,8 @@ ol.steps li{margin-bottom:7px}
           ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0) v.synced = true; });
           if(pday && res && res.plansOk){
             (ST.plans[pday]||[]).forEach(function(e){ e.synced = true; });
+            ST.planDirty = ST.planDirty || {};
+            delete ST.planDirty[pday];
           }
           save(ST);
           setSyncBar(ids.length ? ('اتزامن ' + ids.length + ' زيارة ✓') : 'الخطة اتزامنت ✓', true);
@@ -556,7 +560,11 @@ ol.steps li{margin-bottom:7px}
     acts.innerHTML = '';
     acts.appendChild(chipBtn(p.length ? 'عدّل الخطة' : 'اختار خطة النهاردة', false, openPlanPicker, true));
     if(p.length) acts.appendChild(chipBtn('امسح الخطة', false, function(){
-      ST.plans[todayYmd()] = []; save(ST); renderPlan(); toast('اتمسحت الخطة');
+      var d = todayYmd();
+      ST.plans[d] = [];
+      ST.planDirty = ST.planDirty || {};
+      ST.planDirty[d] = true;
+      save(ST); renderPlan(); toast('اتمسحت الخطة'); syncNow(true);
     }, true));
   }
   var planSel = [], pMode = 'd';
@@ -622,6 +630,8 @@ ol.steps li{margin-bottom:7px}
     });
     ST.plans = ST.plans || {};
     ST.plans[today] = list;
+    ST.planDirty = ST.planDirty || {};
+    ST.planDirty[today] = true;
     save(ST);
     $('planPick').classList.add('hide');
     renderPlan();
