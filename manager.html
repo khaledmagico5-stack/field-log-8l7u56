@@ -56,6 +56,14 @@ nav button{background:none;border:0;font-family:inherit;font-size:12px;color:var
   padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px}
 nav button .ic{font-size:19px;line-height:1}
 nav button[aria-current="page"]{color:var(--dark);font-weight:700}
+body.rep{padding-right:84px;padding-bottom:12px}
+body.rep nav{top:64px;bottom:0;left:auto;width:84px;border-top:0;border-left:1px solid var(--line);
+  flex-direction:column;justify-content:flex-start;gap:7px;padding:8px 5px;overflow-y:auto}
+body.rep nav button{width:100%;min-width:0;padding:10px 2px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;color:var(--ink);font-size:11.5px;font-weight:700;gap:4px;line-height:1.25}
+body.rep nav button .ic{font-size:18px}
+body.rep nav button[aria-current="page"]{background:var(--mid);color:#fff;border-color:var(--mid)}
+body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
 .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kpi .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .kpi .num{font-size:22px;font-weight:700;color:var(--dark)}
@@ -458,7 +466,7 @@ ol.steps li{margin-bottom:7px}
   </section>
 </main>
 
-<nav>
+<nav id="repRail">
   <button data-tab="new" aria-current="page"><span class="ic">＋</span>زيارة</button>
   <button data-tab="log"><span class="ic">☰</span>سجلّي</button>
   <button data-tab="target"><span class="ic">▣</span>الهدف</button>
@@ -477,7 +485,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1759';
+  var BUILD = '1802';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1999,6 +2007,17 @@ ol.steps li{margin-bottom:7px}
   renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList();
   renderHeader(); renderRepChips(); renderVacant(); renderGate(); renderMonth(); renderTarget(); renderLog(); renderMyList(); renderSyncBtn();
   if(SYNC.url) syncNow(true);
+
+  if(ROLE !== 'manager') document.body.classList.add('rep');
+  function repRailFit(){
+    if(ROLE === 'manager') return;
+    var n = document.getElementById('repRail'), h = document.querySelector('header');
+    if(!n || !h) return;
+    n.style.top = Math.round(h.getBoundingClientRect().height) + 'px';
+  }
+  repRailFit();
+  window.addEventListener('resize', repRailFit);
+  window.addEventListener('orientationchange', repRailFit);
 
   if(ROLE === 'manager'){
     document.querySelector('nav').classList.add('hide');
