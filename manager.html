@@ -248,6 +248,13 @@ ol.steps li{margin-bottom:7px}
   </section>
 
   <section id="tab-new">
+    <div class="card hide" id="quickCard">
+      <h2>خطة النهاردة</h2>
+      <div class="muted" id="quickState" style="margin-top:4px"></div>
+      <div class="list" id="quickList" style="margin-top:8px"></div>
+      <div class="muted" id="quickFoot" style="margin-top:8px">مش في الخطة؟ افتح «القوايم» واختار من القائمة الكاملة — الزيارة برة الخطة بتتسجل عادي.</div>
+    </div>
+
     <div class="card" id="pickHint">
       <h2>تسجيل زيارة</h2>
       <div class="muted" id="pickHintText" style="margin-top:6px">اختار الدكتور أو الحساب من «القوايم» الأول، وبعدها الزيارة بتتسجل هنا.</div>
@@ -561,7 +568,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1854';
+  var BUILD = '1855';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1037,6 +1044,47 @@ ol.steps li{margin-bottom:7px}
     switchTab('new');
     toast('سجّل زيارتك لـ' + e.name);
   }
+  // خطة النهاردة قدام المندوب على شاشة الزيارة نفسها: دوسة واحدة على الاسم تفتح الزيارة.
+  function renderQuick(){
+    if(ROLE !== 'rep') return;
+    var card = $('quickCard'); if(!card) return;
+    var day = todayYmd(), p = planFor(day);
+    var show = !!ST.rep && p.length > 0 && !sel;
+    card.classList.toggle('hide', !show);
+    var hintText = $('pickHintText');
+    if(!show){
+      if(hintText) hintText.textContent = 'اختار الدكتور أو الحساب من «القوايم» الأول، وبعدها الزيارة بتتسجل هنا.';
+      return;
+    }
+    if(hintText) hintText.textContent = 'أو اختار حد برة خطة النهاردة من «القوايم».';
+    var done = p.filter(function(e){ return planDoneOn(e, day); }).length;
+    $('quickState').textContent = (done === p.length)
+      ? 'خلصت خطة النهاردة كلها ✓ · ' + p.length + ' هدف. لو محتاج زيارة كمان، افتح «القوايم».'
+      : 'اتزار ' + done + ' من ' + p.length + ' · دوس على الاسم عشان تسجل زيارته.';
+    var box = $('quickList'); box.innerHTML = '';
+    var ORD = {a:0, d:1, p:2};
+    var items = p.slice().sort(function(x, y){
+      var rx = (ORD[x.type] === undefined ? 3 : ORD[x.type]);
+      var ry = (ORD[y.type] === undefined ? 3 : ORD[y.type]);
+      return rx - ry;
+    });
+    items.forEach(function(e){
+      var isDone = planDoneOn(e, day);
+      var it = el('div', 'item');
+      var right = el('div');
+      right.appendChild(el('div', 'nm', e.name));
+      var mt = e.type === 'a' ? 'حساب'
+             : (e.type === 'p' ? 'صيدلية' : (specLabel(e.spec || specFromList(ST.rep, e.name)) || 'دكتور'));
+      var accOwn = e.type === 'a' ? accountDoctorInfo(ST.rep, e.name) : '';
+      if(accOwn) mt += ' · فيه دكاترة تحت الحساب';
+      if(e.startTime) mt += ' · ' + label12(e.startTime);
+      right.appendChild(el('div', 'mt', mt));
+      it.appendChild(right);
+      it.appendChild(el('span', 'tag', isDone ? 'اتزارت ✓' : 'سجّل زيارة'));
+      it.addEventListener('click', function(){ startVisitFromPlan(e); });
+      box.appendChild(it);
+    });
+  }
 
   // ---------- form state ----------
   var sel = null;           // {type:'d'|'a', rec:{}}
@@ -1208,6 +1256,7 @@ ol.steps li{margin-bottom:7px}
     if(type==='p'){ kind = 'زيارة صيدلية'; renderKinds(); }
     else if(kind === 'زيارة صيدلية'){ kind = KINDS[0]; renderKinds(); }
     visitTypeUI(type);
+    renderQuick();
     $('formWrap').classList.remove('hide');
     $('saveBtn').disabled = false;
     var ph = $('pickHint'); if(ph) ph.classList.add('hide');
@@ -1220,6 +1269,7 @@ ol.steps li{margin-bottom:7px}
     $('note').value=''; $('q').value=''; $('formWrap').classList.add('hide'); $('saveBtn').disabled=true;
     var fbEl = $('fb'); if(fbEl) fbEl.value='';
     var docsEl = $('docs'); if(docsEl) docsEl.value='';
+    renderQuick();
     visitTypeUI('');
     var ph2 = $('pickHint'); if(ph2) ph2.classList.remove('hide');
     renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderPlan();
@@ -2423,7 +2473,7 @@ ol.steps li{margin-bottom:7px}
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function(b){
       if(b.dataset.tab===t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
     });
-    if(t==='new') renderList();
+    if(t==='new'){ renderList(); renderQuick(); }
     if(t==='lists') renderList();
     if(t==='plan') renderPlan();
     if(t==='log') renderLog();
