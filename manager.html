@@ -569,7 +569,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1856';
+  var BUILD = '1857';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1256,6 +1256,9 @@ ol.steps li{margin-bottom:7px}
       : (type==='a' ? ((rec.s || 'حساب') + (rec.p? ' · '+rec.p : '')) : 'صيدلية');
     if(type==='p'){ kind = 'زيارة صيدلية'; renderKinds(); }
     else if(kind === 'زيارة صيدلية'){ kind = KINDS[0]; renderKinds(); }
+    // نوع الزيارة يتبع اللي اتختار: حساب ← زيارة حساب، دكتور ← زيارة دكتور (لو المندوب مختارش نوع تاني زي متابعة).
+    if(type==='a' && kind === 'زيارة دكتور'){ kind = 'زيارة حساب'; renderKinds(); }
+    if(type==='d' && kind === 'زيارة حساب'){ kind = 'زيارة دكتور'; renderKinds(); }
     visitTypeUI(type);
     renderQuick();
     $('formWrap').classList.remove('hide');
