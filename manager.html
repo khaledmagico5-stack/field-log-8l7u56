@@ -552,7 +552,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1851';
+  var BUILD = '1852';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -933,9 +933,13 @@ ol.steps li{margin-bottom:7px}
         planSel.slice(0, 6).map(function(s){ return s.name; }).join('، ') +
         (planSel.length > 6 ? ' و' + (planSel.length - 6) + ' كمان' : '');
     }
-    $('pSave').textContent = planSel.length ? ('احفظ الخطة (' + planSel.length + ')') : 'احفظ الخطة فاضية';
+    $('pSave').textContent = planSel.length ? ('احفظ الخطة (' + planSel.length + ')') : 'احفظ الخطة';
   }
   function savePlan(){
+    if(!planSel.length){
+      toast('مفيش أهداف مختارة، والخطة زي ما هي. لو عايز تمسحها استخدم «امسح الخطة».');
+      return;
+    }
     var day = pday(), at = new Date().toISOString(), list = [];
     var keep = {};
     (ST.plans && ST.plans[day] || []).forEach(function(x){
@@ -949,7 +953,8 @@ ol.steps li{margin-bottom:7px}
     });
     ST.plans = ST.plans || {};
     ST.plans[day] = list;
-    if(!list.length) PLANINTENT[day] = 'clear'; else delete PLANINTENT[day];
+    if(!list.length){ toast('الخطة فاضية، مش هتتبعت'); return; }
+    delete PLANINTENT[day];
     ST.planDirty = ST.planDirty || {};
     ST.planDirty[day] = true;
     save(ST);
