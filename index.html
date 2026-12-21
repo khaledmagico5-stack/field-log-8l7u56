@@ -277,13 +277,14 @@ ol.steps li{margin-bottom:7px}
           <button class="chip sm" data-v="1" aria-pressed="false">أيوه، كان متفق عليه</button>
         </div>
 
-        <label class="fld" id="noteLabel">ملاحظة (اختياري) — الرسالة أو وعد الدكتور</label>
-        <input type="text" id="note" placeholder="مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي">
-
         <div id="fbWrap" class="hide">
           <label class="fld" for="fb">فيدباك الصيدلية</label>
-          <textarea id="fb" rows="4" placeholder="اكتب بالتفصيل: المنتج والكمية، العرض اللي اتكلمتوا فيه، وعد الطلب، مين المسؤول، والميعاد الجاي"></textarea>
+          <div class="muted" id="fbHint" style="margin:-2px 0 6px">ده اللي بيظهر للمدير في «متابعة الفريق».</div>
+          <textarea id="fb" rows="5" placeholder="اكتب بالتفصيل: المنتج والكمية، العرض اللي اتكلمتوا فيه، وعد الطلب، مين المسؤول، والميعاد الجاي"></textarea>
         </div>
+
+        <label class="fld" id="noteLabel">ملاحظة (اختياري) — الرسالة أو وعد الدكتور</label>
+        <input type="text" id="note" placeholder="مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي">
 
         <button class="primary" id="saveBtn" disabled>احفظ الزيارة</button>
       </div>
@@ -552,7 +553,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1852';
+  var BUILD = '1853';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -1048,7 +1049,7 @@ ol.steps li{margin-bottom:7px}
   function renderKinds(){
     var box=$('kindChips'); box.innerHTML='';
     KINDS.forEach(function(k){
-      box.appendChild(chipBtn(k, k===kind, function(){ kind=k; renderKinds(); }, true));
+      box.appendChild(chipBtn(k, k===kind, function(){ kind=k; renderKinds(); visitTypeUI(sel ? sel.type : ''); }, true));
     });
   }
   function renderProds(){
@@ -1119,12 +1120,16 @@ ol.steps li{margin-bottom:7px}
     });
   }
 
+  function isPhVisit(){ return ((sel && sel.type === 'p') || kind === 'زيارة صيدلية'); }
   function visitTypeUI(type){
-    var isPh = (type === 'p');
+    var isPh = (type === 'p') || (kind === 'زيارة صيدلية');
     var wrap = $('fbWrap'), lab = $('noteLabel'), inp = $('note'), fb = $('fb');
     if(wrap) wrap.classList.toggle('hide', !isPh);
-    if(lab) lab.textContent = isPh ? 'ملاحظة قصيرة' : 'ملاحظة (اختياري) — الرسالة أو وعد الدكتور';
-    if(inp) inp.placeholder = isPh ? 'سطر واحد بس: أهم حاجة' : 'مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي';
+    // زيارة الصيدلية ليها خانة واحدة بس للكلام: «فيدباك الصيدلية». الملاحظة القصيرة بتختفي
+    // عشان المندوب ميكتبش الفيدباك في خانة المدير مش بيقراها.
+    if(lab){ lab.classList.toggle('hide', isPh); lab.textContent = 'ملاحظة (اختياري) — الرسالة أو وعد الدكتور'; }
+    if(inp){ inp.classList.toggle('hide', isPh); inp.placeholder = 'مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي'; }
+    if(isPh && inp) inp.value = '';
     if(!isPh && fb) fb.value = '';
   }
   function accountDoctorInfo(repName, name){
@@ -1187,6 +1192,7 @@ ol.steps li{margin-bottom:7px}
       ? rec.s + ' · طبقة ' + (rec.t?'أولى':'تانية')
       : (type==='a' ? ((rec.s || 'حساب') + (rec.p? ' · '+rec.p : '')) : 'صيدلية');
     if(type==='p'){ kind = 'زيارة صيدلية'; renderKinds(); }
+    else if(kind === 'زيارة صيدلية'){ kind = KINDS[0]; renderKinds(); }
     visitTypeUI(type);
     $('formWrap').classList.remove('hide');
     $('saveBtn').disabled = false;
@@ -1223,8 +1229,8 @@ ol.steps li{margin-bottom:7px}
       req: req,
       next: nextDays ? ymd(new Date(Date.now()+nextDays*86400000)) : '',
       appt: appt,
-      note: ($('note').value||'').trim(),
-      feedback: (sel.type==='p' ? (($('fb')||{}).value||'').trim() : ''),
+      note: (isPhVisit() ? '' : ($('note').value||'').trim()),
+      feedback: (isPhVisit() ? (($('fb')||{}).value||'').trim() : ''),
       spec: (sel.type==='d' ? sel.rec.s : ''),
       area: (sel.type==='d' ? (sel.rec.br || sel.rec.a || '') : (sel.type==='a' ? (sel.rec.b || '') : '')),
       synced: false
@@ -1822,8 +1828,9 @@ ol.steps li{margin-bottom:7px}
       }
       else if(nm){
         done[nk] = 1; vcount++;
-        if(r.fb) fbmap[nk] = r.fb;
         var tk = typeByName(r.rep, nm, r.kind);
+        if(r.fb) fbmap[nk] = r.fb;
+        else if(r.note && tk === 'p') fbmap[nk] = r.note;
         if(tk) kmap[nk] = tk;
         if(!vseen[nk]){ vseen[nk] = 1; vnames.push(nm); }
       }
@@ -2305,7 +2312,8 @@ ol.steps li{margin-bottom:7px}
         return '<div class="logrow t-' + t3 + '"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span>' +
           (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
           '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
-          (r.fb ? '<div class="fbline"><div class="fbclamp">' + esc(r.fb) + '</div></div>' : '') + '</div>' +
+          (r.fb ? '<div class="fbline"><div class="fbclamp">' + esc(r.fb) + '</div></div>' : '') +
+          (t3 === 'p' && !r.fb && r.note ? '<div class="fbline"><div class="fbclamp">' + esc(r.note) + '</div></div>' : '') + '</div>' +
           '<div class="d">' + (r.at || '') + '</div></div>';
       }).join('');
     }
