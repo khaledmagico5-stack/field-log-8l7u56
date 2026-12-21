@@ -94,6 +94,8 @@ body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
 .mt2 .tacc{color:var(--ink2);font-size:11px}
 .tconn{color:var(--ink2);opacity:.65;margin-inline-end:4px}
 .fbline{margin-top:4px;background:var(--lite);border-radius:8px;padding:6px 8px}
+.ilab{display:inline-block;font-size:10.5px;color:var(--ink2);font-weight:700;margin-inline-end:6px;opacity:.85}
+.fbtext{color:var(--ink);font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
 .fbclamp{color:var(--ink);font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .crfb{margin:0 0 8px 28px;color:var(--ink2);font-size:12.5px;line-height:1.6;background:var(--lite);border-radius:8px;padding:7px 9px;
@@ -275,6 +277,12 @@ ol.steps li{margin-bottom:7px}
         <div class="chips" id="apptChips">
           <button class="chip sm" data-v="0" aria-pressed="true">لأ</button>
           <button class="chip sm" data-v="1" aria-pressed="false">أيوه، كان متفق عليه</button>
+        </div>
+
+        <div id="docsWrap" class="hide">
+          <label class="fld" for="docs">الدكاترة اللي اتزروا</label>
+          <div class="muted" style="margin:-2px 0 6px">اكتب اسم الدكتور اللي شفته في الحساب، ولو أكتر من واحد كل واحد في سطر. ده اللي بيظهر للمدير تحت الزيارة.</div>
+          <textarea id="docs" rows="3" placeholder="مثال:&#10;جمال مصطفى IM&#10;اسامه رجب Ortho"></textarea>
         </div>
 
         <div id="fbWrap" class="hide">
@@ -553,7 +561,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1853';
+  var BUILD = '1854';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -625,7 +633,7 @@ ol.steps li{margin-bottom:7px}
              name:v.name, clinic:(v.area||v.meta||''), spec:(v.spec||''), kind:v.kind,
              prod:(v.prod||[]), req:reqLabel(v.req), next:(v.next||''),
              appt:(v.appt?1:0), quality:(isQuality(v)?1:0), note:(v.note||''), off:(v.off?1:0),
-             feedback:(v.feedback||'') };
+             feedback:(v.feedback||''), docs:(v.docs||'') };
   }
   function syncNow(quiet){
     if(!SYNC.url || !SYNC.token){ if(!quiet) setSyncBar('المزامنة لسه مش متظبطة، الزيارات محفوظة على الموبايل'); return; }
@@ -1121,10 +1129,16 @@ ol.steps li{margin-bottom:7px}
   }
 
   function isPhVisit(){ return ((sel && sel.type === 'p') || kind === 'زيارة صيدلية'); }
+  function isAccVisit(){ return ((sel && sel.type === 'a') || kind === 'زيارة حساب'); }
   function visitTypeUI(type){
     var isPh = (type === 'p') || (kind === 'زيارة صيدلية');
+    var isAcc = (type === 'a') || (kind === 'زيارة حساب');
     var wrap = $('fbWrap'), lab = $('noteLabel'), inp = $('note'), fb = $('fb');
+    var dw = $('docsWrap'), din = $('docs');
     if(wrap) wrap.classList.toggle('hide', !isPh);
+    // زيارة الحساب ليها خانة للدكاترة اللي اتزروا، عشان تبان للمدير تحت الزيارة.
+    if(dw) dw.classList.toggle('hide', !isAcc);
+    if(!isAcc && din) din.value = '';
     // زيارة الصيدلية ليها خانة واحدة بس للكلام: «فيدباك الصيدلية». الملاحظة القصيرة بتختفي
     // عشان المندوب ميكتبش الفيدباك في خانة المدير مش بيقراها.
     if(lab){ lab.classList.toggle('hide', isPh); lab.textContent = 'ملاحظة (اختياري) — الرسالة أو وعد الدكتور'; }
@@ -1205,6 +1219,7 @@ ol.steps li{margin-bottom:7px}
     sel=null; kind=KINDS[0]; prods=[]; req='none'; nextDays=0; appt=0;
     $('note').value=''; $('q').value=''; $('formWrap').classList.add('hide'); $('saveBtn').disabled=true;
     var fbEl = $('fb'); if(fbEl) fbEl.value='';
+    var docsEl = $('docs'); if(docsEl) docsEl.value='';
     visitTypeUI('');
     var ph2 = $('pickHint'); if(ph2) ph2.classList.remove('hide');
     renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderPlan();
@@ -1231,6 +1246,7 @@ ol.steps li{margin-bottom:7px}
       appt: appt,
       note: (isPhVisit() ? '' : ($('note').value||'').trim()),
       feedback: (isPhVisit() ? (($('fb')||{}).value||'').trim() : ''),
+      docs: (isAccVisit() ? (($('docs')||{}).value||'').trim() : ''),
       spec: (sel.type==='d' ? sel.rec.s : ''),
       area: (sel.type==='d' ? (sel.rec.br || sel.rec.a || '') : (sel.type==='a' ? (sel.rec.b || '') : '')),
       synced: false
@@ -1367,6 +1383,11 @@ ol.steps li{margin-bottom:7px}
         dline.insertBefore(vlab, dline.firstChild);
       }
       left.appendChild(dline);
+      if(v.docs){
+        var dcl = el('div','d', v.docs);
+        dcl.style.cssText = 'white-space:pre-wrap;margin-top:3px;color:var(--ink)';
+        left.appendChild(dcl);
+      }
       if(v.feedback){
         var fbl = el('div','d', v.feedback);
         fbl.style.cssText = 'white-space:pre-wrap;margin-top:3px;color:var(--ink)';
@@ -1817,7 +1838,14 @@ ol.steps li{margin-bottom:7px}
       box.innerHTML = h + '<div class="crsub">المنطقة دي شاغرة، مفيش مندوب يخطط عليها.</div>';
       mplanBind(); return;
     }
-    var names = [], seen = {}, done = {}, vcount = 0, vnames = [], vseen = {}, marks = {}, fbmap = {}, tmap = {}, kmap = {};
+    var names = [], seen = {}, done = {}, vcount = 0, vnames = [], vseen = {}, marks = {}, fbmap = {}, tmap = {}, kmap = {}, docsmap = {}, notemap = {};
+    function infos(k){
+      var h = '';
+      if(docsmap[k]) h += '<div class="crfb"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(docsmap[k]) + '</div>';
+      if(notemap[k]) h += '<div class="crfb"><span class="ilab">ملاحظة</span>' + esc(notemap[k]) + '</div>';
+      if(fbmap[k]) h += '<div class="crfb"><span class="ilab">فيدباك الصيدلية</span>' + esc(fbmap[k]) + '</div>';
+      return h;
+    }
     var nrep = normName(rep), nd = normDay(d);
     rows.forEach(function(r){
       if(normName(r.rep) !== nrep || normDay(r.d) !== nd) return;
@@ -1830,7 +1858,8 @@ ol.steps li{margin-bottom:7px}
         done[nk] = 1; vcount++;
         var tk = typeByName(r.rep, nm, r.kind);
         if(r.fb) fbmap[nk] = r.fb;
-        else if(r.note && tk === 'p') fbmap[nk] = r.note;
+        if(r.docs) docsmap[nk] = r.docs;
+        if(r.note) notemap[nk] = r.note;
         if(tk) kmap[nk] = tk;
         if(!vseen[nk]){ vseen[nk] = 1; vnames.push(nm); }
       }
@@ -1940,7 +1969,7 @@ ol.steps li{margin-bottom:7px}
         '<span>' + (it.acc ? '<span class="tconn">↳</span>' : '') + esc(it.n) + (t1 ? '<span class="tlab">' + typeWord(t1) + '</span>' : '') +
         (it.synth ? '<span class="tnote">مش في خطة اليوم</span>' : '') +
         (it.acc ? '' : mgrMarkBadge(marks, it.n)) + '</span></div>' +
-        (fbmap[k1] ? '<div class="crfb">' + esc(fbmap[k1]) + '</div>' : '');
+        infos(k1);
     });
     var offNames = vnames.filter(function(n){ return !seen[normName(n)]; });
     var ORANK = {a:0, d:1, p:2};
@@ -1955,7 +1984,7 @@ ol.steps li{margin-bottom:7px}
         var t2 = kmap[normName(n)] || typeOfName(rep, n);
         h += '<div class="cr2 off t-' + t2 + '"><span class="tick">•</span><span>' + esc(n) +
           (t2 ? '<span class="tlab">' + typeWord(t2) + '</span>' : '') + '</span></div>' +
-          (fbmap[normName(n)] ? '<div class="crfb">' + esc(fbmap[normName(n)]) + '</div>' : '');
+          infos(normName(n));
       });
     }
     box.innerHTML = h;
@@ -2312,8 +2341,9 @@ ol.steps li{margin-bottom:7px}
         return '<div class="logrow t-' + t3 + '"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span>' +
           (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
           '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
-          (r.fb ? '<div class="fbline"><div class="fbclamp">' + esc(r.fb) + '</div></div>' : '') +
-          (t3 === 'p' && !r.fb && r.note ? '<div class="fbline"><div class="fbclamp">' + esc(r.note) + '</div></div>' : '') + '</div>' +
+          (r.docs ? '<div class="fbline"><div class="fbtext"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(r.docs) + '</div></div>' : '') +
+          (r.note ? '<div class="fbline"><div class="fbtext"><span class="ilab">ملاحظة</span>' + esc(r.note) + '</div></div>' : '') +
+          (r.fb ? '<div class="fbline"><div class="fbtext"><span class="ilab">فيدباك الصيدلية</span>' + esc(r.fb) + '</div></div>' : '') + '</div>' +
           '<div class="d">' + (r.at || '') + '</div></div>';
       }).join('');
     }
