@@ -36,6 +36,7 @@ textarea{min-height:64px;resize:vertical}
 .chip[aria-pressed="true"]{background:var(--mid);border-color:var(--mid);color:#fff}
 .chip.sm{padding:8px 12px;font-size:13.5px;min-height:40px}
 .list{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-top:10px}
+#quickList{max-height:none;overflow:visible}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);
   border-radius:11px;padding:11px 12px;background:#fff;cursor:pointer;text-align:right}
 .item .nm{font-weight:600;font-size:15px}
@@ -568,7 +569,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1855';
+  var BUILD = '1856';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
