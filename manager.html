@@ -43,6 +43,11 @@ textarea{min-height:64px;resize:vertical}
 .item .mt{font-size:12.5px;color:var(--ink2);margin-top:2px}
 .item .tag{font-size:11.5px;background:var(--lite);color:var(--mid);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .item.sel{border-color:var(--mid);box-shadow:inset 0 0 0 1px var(--mid)}
+.lbadge{display:inline-block;background:#FDEBD3;color:#8A4B12;border:1px solid #F0D2A8;border-radius:999px;
+  font-size:11.5px;font-weight:700;padding:2px 9px;white-space:nowrap;margin-inline-start:6px}
+.lateLine{font-size:12.5px;color:#8A4B12;font-weight:600;margin-top:4px}
+#visitDate{background:#fff;font-weight:600}
+#visitDateHint{font-size:12.5px;line-height:1.45;margin:6px 0 2px}
 .selbox{background:var(--lite);border:1px solid #C9DCCF;border-radius:12px;padding:11px 12px;margin:12px 0 4px}
 .selbox .nm{font-weight:700}
 label.fld{display:block;margin:14px 0 7px;font-size:13.5px;color:var(--ink2);font-weight:600}
@@ -268,6 +273,10 @@ ol.steps li{margin-bottom:7px}
           <div class="nm" id="selName"></div>
           <div class="mt muted" id="selMeta"></div>
         </div>
+
+        <label class="fld" for="visitDate">تاريخ الزيارة</label>
+        <select id="visitDate"></select>
+        <div class="muted" id="visitDateHint"></div>
 
         <label class="fld">نوع الزيارة</label>
         <div class="chips" id="kindChips"></div>
@@ -569,7 +578,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1858';
+  var BUILD = '1859';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -636,11 +645,19 @@ ol.steps li{margin-bottom:7px}
     b.classList.remove('hide');
     b.classList.toggle('ok', !!ok);
   }
+  // الزيارة المتأخرة بتتعلم في الشيت بعمود «يوم التسجيل»، وبنحط علامة في الملاحظة كمان
+  // عشان تبان في «متابعة الفريق» من غير ما نغيّر سكريبت المزامنة.
+  function noteWithTag(v){
+    var n = String(v.note||'');
+    if(!isLateVisit(v)) return n;
+    if(n.indexOf(LATE_TAG) >= 0) return n;
+    return (n ? n + ' ' : '') + LATE_TAG;
+  }
   function payloadOf(v){
-    return { id:v.id, d:v.d, sameDay:(monthKey(v.c)===v.d), rep:v.rep, type:v.type,
+    return { id:v.id, d:v.d, sameDay:(ymdLocal(v.c)===v.d), rep:v.rep, type:v.type,
              name:v.name, clinic:(v.area||v.meta||''), spec:(v.spec||''), kind:v.kind,
              prod:(v.prod||[]), req:reqLabel(v.req), next:(v.next||''),
-             appt:(v.appt?1:0), quality:(isQuality(v)?1:0), note:(v.note||''), off:(v.off?1:0),
+             appt:(v.appt?1:0), quality:(isQuality(v)?1:0), note:noteWithTag(v), off:(v.off?1:0),
              feedback:(v.feedback||''), docs:(v.docs||'') };
   }
   function syncNow(quiet){
@@ -701,6 +718,51 @@ ol.steps li{margin-bottom:7px}
   function el(tag, cls, txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
   function ymd(d){ var x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
   function todayYmd(){ return ymd(new Date()); }
+  // ---------- تاريخ الزيارة ----------
+  // المندوب يقدر يسجل زيارة يوم سابق (7 أيام بس) لو نسي. أي زيارة مش في يومها بتتعلم «متأخر»
+  // وبتتعلم في الشيت كمان، والمدير بيشوفها في متابعة الفريق.
+  var LATE_TAG = '[[متأخر]]';
+  var LATE_DAYS = 6;          // النهاردة + 6 أيام = 7 أيام
+  var vdate = '';
+  var WD = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+  function ddmm(dt){ return ('0'+dt.getDate()).slice(-2) + '/' + ('0'+(dt.getMonth()+1)).slice(-2); }
+  function ddmmOf(key){ var p = String(key||'').split('-'); return p.length===3 ? (p[2]+'/'+p[1]) : String(key||''); }
+  function dateOptions(){
+    var out = [], base = new Date();
+    for(var i=0;i<=LATE_DAYS;i++){
+      var dt = new Date(base.getFullYear(), base.getMonth(), base.getDate()-i);
+      out.push({ d: ymd(dt), i: i,
+        label: (i===0 ? 'النهاردة' : (i===1 ? 'أمس' : 'قبل ' + i + ' أيام')) + ' · ' + WD[dt.getDay()] + ' ' + ddmm(dt) });
+    }
+    return out;
+  }
+  function renderVisitDate(){
+    var sel = $('visitDate'); if(!sel) return;
+    var opts = dateOptions();
+    var ok = false;
+    opts.forEach(function(o){ if(o.d === vdate) ok = true; });
+    if(!ok) vdate = opts[0].d;
+    sel.innerHTML = '';
+    opts.forEach(function(o){
+      var op = document.createElement('option');
+      op.value = o.d; op.textContent = o.label;
+      if(o.d === vdate) op.selected = true;
+      sel.appendChild(op);
+    });
+    updateVisitDateHint();
+  }
+  // التاريخ اللي اتسجلت فيه الزيارة بتوقيت الموبايل (c محفوظ UTC، فبنحوّله قبل المقارنة)
+  function ymdLocal(iso){ var t = Date.parse(iso||''); return isNaN(t) ? '' : ymd(new Date(t)); }
+  function isLateVisit(v){ return !!(v && v.d && ymdLocal(v.c) && ymdLocal(v.c) !== v.d); }
+  function updateVisitDateHint(){
+    var h = $('visitDateHint'), b = $('saveBtn'), late = vdate && vdate !== todayYmd();
+    if(h){
+      h.innerHTML = late
+        ? '<span style="color:#8A4B12;font-weight:700">زيارة يوم ' + ddmmOf(vdate) + ' — هتتسجل «متأخر».</span> تقدر ترجع 7 أيام بس.'
+        : 'لو نسيت تسجل زيارة تقدر ترجع لورا 7 أيام. الزيارة اللي مش في يومها بتتعلم «متأخر».';
+    }
+    if(b) b.textContent = late ? ('احفظ زيارة يوم ' + ddmmOf(vdate)) : 'احفظ الزيارة';
+  }
   function monthKey(s){ return (s||'').slice(0,7); }
   function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},1600); }
 
@@ -1262,6 +1324,7 @@ ol.steps li{margin-bottom:7px}
     visitTypeUI(type);
     renderQuick();
     $('formWrap').classList.remove('hide');
+    updateVisitDateHint();
     $('saveBtn').disabled = false;
     var ph = $('pickHint'); if(ph) ph.classList.add('hide');
     switchTab('new');
@@ -1269,7 +1332,7 @@ ol.steps li{margin-bottom:7px}
   }
 
   function resetForm(){
-    sel=null; kind=KINDS[0]; prods=[]; req='none'; nextDays=0; appt=0;
+    sel=null; kind=KINDS[0]; prods=[]; req='none'; nextDays=0; appt=0; vdate=todayYmd();
     $('note').value=''; $('q').value=''; $('formWrap').classList.add('hide'); $('saveBtn').disabled=true;
     var fbEl = $('fb'); if(fbEl) fbEl.value='';
     var docsEl = $('docs'); if(docsEl) docsEl.value='';
@@ -1277,6 +1340,7 @@ ol.steps li{margin-bottom:7px}
     visitTypeUI('');
     var ph2 = $('pickHint'); if(ph2) ph2.classList.remove('hide');
     renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderPlan();
+    renderVisitDate();
   }
 
   function saveVisit(){
@@ -1286,7 +1350,7 @@ ol.steps li{margin-bottom:7px}
     var v = {
       id: 'v'+now.getTime()+Math.floor(Math.random()*1000),
       rep: ST.rep,
-      d: todayYmd(),
+      d: (vdate || todayYmd()),
       c: now.toISOString(),
       type: sel.type,
       name: sel.rec.n,
@@ -1308,7 +1372,7 @@ ol.steps li{margin-bottom:7px}
     var dayPlan = planFor(v.d);
     v.off = dayPlan.length ? !dayPlan.some(function(e){ return e.name === v.name; }) : false;
     ST.visits.push(v); save(ST);
-    toast('اتحفظت ✓ ' + countToday() + ' زيارة النهاردة');
+    toast(isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة') : ('اتحفظت ✓ ' + countToday() + ' زيارة النهاردة'));
     resetForm(); renderHeader(); renderMonth(); renderLog(); renderSyncBtn(); renderPlan();
     syncNow(true);
   }
@@ -1328,7 +1392,7 @@ ol.steps li{margin-bottom:7px}
       if(isQuality(v)) quality++;
       if(v.next) agreed++;
       if(v.appt) kept++;
-      if(monthKey(v.c)===v.d) same++;
+      if(ymdLocal(v.c)===v.d) same++;
     });
     return {visits:vs.length, unique:Object.keys(uniq).length, tier1:tier1, quality:quality,
             agreed:agreed, kept:kept, sameDay:same,
@@ -1437,6 +1501,9 @@ ol.steps li{margin-bottom:7px}
         dline.insertBefore(vlab, dline.firstChild);
       }
       left.appendChild(dline);
+      if(isLateVisit(v)){
+        left.appendChild(el('div','lateLine','متأخر — اتسجلت يوم ' + ddmmOf(ymdLocal(v.c)) + ' بعد يوم الزيارة'));
+      }
       if(v.docs){
         var dcl = el('div','d', v.docs);
         dcl.style.cssText = 'white-space:pre-wrap;margin-top:3px;color:var(--ink)';
@@ -1757,8 +1824,9 @@ ol.steps li{margin-bottom:7px}
     var by = {};
     rows.forEach(function(r){
       var k = r.rep || 'من غير اسم';
-      by[k] = by[k] || {n:0, uniq:{}, last:''};
+      by[k] = by[k] || {n:0, uniq:{}, last:'', late:0};
       by[k].n++;
+      if(lateOf(r)) by[k].late++;
       by[k].uniq[r.name] = 1;
       if(r.d > by[k].last) by[k].last = r.d;
     });
@@ -1768,6 +1836,9 @@ ol.steps li{margin-bottom:7px}
     if(!Array.isArray(rows)) return [];
     return rows.filter(function(r){ return (r.kind || '') !== PLAN_KIND; });
   }
+  // الزيارة المتأخرة بتيجي من الشيت بعلامة في الملاحظة (المندوب سجلها بعد يومها).
+  function lateOf(r){ return !!(r && String(r.note||'').indexOf(LATE_TAG) >= 0); }
+  function cleanNote(r){ return String((r && r.note) || '').split(LATE_TAG).join('').trim(); }
   var MLIST = {key:'', q:''};
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function mgrListKeys(){
@@ -1913,7 +1984,7 @@ ol.steps li{margin-bottom:7px}
         var tk = typeByName(r.rep, nm, r.kind);
         if(r.fb) fbmap[nk] = r.fb;
         if(r.docs) docsmap[nk] = r.docs;
-        if(r.note) notemap[nk] = r.note;
+        if(cleanNote(r)) notemap[nk] = cleanNote(r);
         if(tk) kmap[nk] = tk;
         if(!vseen[nk]){ vseen[nk] = 1; vnames.push(nm); }
       }
@@ -2379,7 +2450,8 @@ ol.steps li{margin-bottom:7px}
       var c = by[name];
       if(!c && TEAM.rep && TEAM.rep !== name) return;
       html += '<div class="tgtrow"><div><div class="n">' + name + '</div>' +
-        '<div class="m">' + (c ? (Object.keys(c.uniq).length + ' دكتور/حساب مختلف · آخر زيارة ' + (c.last || '—')) : 'مفيش زيارات في الفترة دي') + '</div></div>' +
+        '<div class="m">' + (c ? (Object.keys(c.uniq).length + ' دكتور/حساب مختلف · آخر زيارة ' + (c.last || '—') +
+          (c.late ? ' · <span style="color:#8A4B12;font-weight:700">' + c.late + ' متأخر</span>' : '')) : 'مفيش زيارات في الفترة دي') + '</div></div>' +
         '<div class="v">' + (c ? c.n : 0) + '<small>زيارة</small></div></div>';
     });
     box.innerHTML = html;
@@ -2396,12 +2468,14 @@ ol.steps li{margin-bottom:7px}
           (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
           '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
           (r.docs ? '<div class="fbline"><div class="fbtext"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(r.docs) + '</div></div>' : '') +
-          (r.note ? '<div class="fbline"><div class="fbtext"><span class="ilab">ملاحظة</span>' + esc(r.note) + '</div></div>' : '') +
+          (lateOf(r) ? '<div class="lateLine">متأخر <span class="lbadge">اتسجلت بعد يوم الزيارة</span></div>' : '') +
+          (cleanNote(r) ? '<div class="fbline"><div class="fbtext"><span class="ilab">ملاحظة</span>' + esc(cleanNote(r)) + '</div></div>' : '') +
           (r.fb ? '<div class="fbline"><div class="fbtext"><span class="ilab">فيدباك الصيدلية</span>' + esc(r.fb) + '</div></div>' : '') + '</div>' +
           '<div class="d">' + (r.at || '') + '</div></div>';
       }).join('');
     }
-    if(st) st.textContent = (TEAM.msg || (rows.length + ' زيارة في الفترة دي')) + ' · نسخة ' + BUILD;
+    var lateN = rows.filter(lateOf).length;
+    if(st) st.textContent = (TEAM.msg || (rows.length + ' زيارة في الفترة دي' + (lateN ? ' · منهم ' + lateN + ' متأخر' : ''))) + ' · نسخة ' + BUILD;
     renderTopBox();
     renderPlanVsActual(TEAM.rows || []);
     renderMgrLists();
@@ -2498,6 +2572,8 @@ ol.steps li{margin-bottom:7px}
   $('modePharms').addEventListener('click', function(){ mode='p'; $('modePharms').setAttribute('aria-pressed','true'); $('modeDocs').setAttribute('aria-pressed','false'); $('modeAccs').setAttribute('aria-pressed','false'); renderList(); });
   $('q').addEventListener('input', renderList);
   $('saveBtn').addEventListener('click', saveVisit);
+  var vdEl = $('visitDate');
+  if(vdEl) vdEl.addEventListener('change', function(){ vdate = this.value; updateVisitDateHint(); });
   var gL = $('goLists');
   if(gL) gL.addEventListener('click', function(){ switchTab('lists'); });
   $('prevM').addEventListener('click', function(){ shiftMonth(-1); });
@@ -2561,7 +2637,8 @@ ol.steps li{margin-bottom:7px}
     b.addEventListener('click', function(){ switchTab(b.dataset.tab); });
   });
 
-  renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList();
+  vdate = todayYmd();
+  renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderVisitDate();
   renderHeader(); renderRepChips(); renderVacant(); renderGate(); renderMonth(); renderTarget(); renderTargetOnly(); renderLog(); renderMyList(); renderSyncBtn();
   if(SYNC.url) syncNow(true);
 
