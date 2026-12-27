@@ -1390,12 +1390,14 @@ ol.steps li{margin-bottom:7px}
     b.classList.toggle('busy', !!on);
     if(on){ b.textContent = label || 'بيحفظ...'; } else { updateVisitDateHint(); }
   }
-  function showSavedBanner(v, cnt){
+  function countOn(day){ return (ST.visits||[]).filter(function(v){ return v.d === day; }).length; }
+  function showSavedBanner(v){
     var w = $('savedBanner'); if(!w) return;
-    var n = $('savedName'), sub = $('savedSub');
+    var n = $('savedName'), sub = $('savedSub'), cnt = countOn(v.d);
     if(n) n.textContent = v.name;
-    if(sub) sub.textContent = (isLateVisit(v) ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة') : 'اتسجلت النهاردة')
-      + ' · ' + cnt + ' زيارة النهاردة';
+    if(sub) sub.textContent = isLateVisit(v)
+      ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة · ' + cnt + ' زيارة في اليوم ده')
+      : ('اتسجلت النهاردة · ' + cnt + ' زيارة النهاردة');
     w.classList.remove('hide');
   }
   function hideSavedBanner(){ var w = $('savedBanner'); if(w) w.classList.add('hide'); }
@@ -1471,7 +1473,7 @@ ol.steps li{margin-bottom:7px}
     hideRepeatWarning();
     savingVisit = false;
     var cnt = countToday();
-    showSavedBanner(v, cnt);
+    showSavedBanner(v);
     toast(isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة') : ('اتحفظت ✓ ' + cnt + ' زيارة النهاردة'));
     resetForm(); renderHeader(); renderMonth(); renderLog(); renderSyncBtn(); renderPlan();
     setSaving(false);
