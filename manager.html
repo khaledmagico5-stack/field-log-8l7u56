@@ -112,6 +112,8 @@ body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
 /* تأكيد الحفظ: شريط ثابت فوق الشاشة بيفضل لحد ما تختار عميل جديد أو تقفله */
 #savedBanner{position:fixed;top:0;right:0;left:0;z-index:70;background:var(--mid);color:#fff;
   display:flex;align-items:center;gap:11px;padding:14px 15px;box-shadow:0 8px 22px rgba(0,0,0,.24)}
+#savedBanner.queued{background:#B4552B}
+#savedBanner.queued .sb-ic{color:#B4552B}
 #savedBanner .sb-ic{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#fff;color:var(--mid);
   display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}
 #savedBanner .sb-txt{flex:1 1 auto;min-width:0}
@@ -465,7 +467,6 @@ ol.steps li{margin-bottom:7px}
         <button type="button" data-sec="plan">بلان</button>
         <button type="button" data-sec="target">تارجت</button>
         <button type="button" data-sec="sale">بيع</button>
-        <button type="button" data-sec="leave">إجازات</button>
       </div>
       <div id="mgrPanels">
 
@@ -534,32 +535,6 @@ ol.steps li{margin-bottom:7px}
           </div>
         </div>
 
-        <div class="mgr-panel hide" id="mgrP-leave">
-          <div class="card">
-            <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-              <h2 style="margin:0">رصيد الإجازات</h2>
-              <button class="chip sm" id="lvRefresh">تحديث</button>
-            </div>
-            <div class="muted" id="lvState" style="margin-top:6px">—</div>
-            <div id="lvRows" style="margin-top:8px"></div>
-          </div>
-          <div class="card">
-            <h2>سجّل إجازة</h2>
-            <div class="salegrid" style="margin-top:8px;grid-template-columns:1fr 1fr">
-              <label for="lvRep">المندوب</label><select id="lvRep"></select>
-              <label for="lvFrom">من تاريخ</label><input id="lvFrom" type="date" dir="ltr">
-              <label for="lvTo">إلى تاريخ</label><input id="lvTo" type="date" dir="ltr">
-              <label for="lvDays">عدد الأيام</label><input id="lvDays" type="number" min="1" max="90" dir="ltr">
-            </div>
-            <input id="lvWhy" type="text" maxlength="80" placeholder="السبب (اختياري)" style="margin-top:8px">
-            <button class="ghost" id="lvSave" style="margin-top:8px">احفظ الإجازة</button>
-          </div>
-          <div class="card">
-            <h2>محجوز جاي</h2>
-            <div id="lvAhead" style="margin-top:6px"></div>
-          </div>
-        </div>
-
         <div class="mgr-panel hide" id="mgrP-sale">
           <div class="card" id="mgrSaleCard">
             <div class="row" style="display:flex;justify-content:space-between;align-items:center">
@@ -612,6 +587,25 @@ ol.steps li{margin-bottom:7px}
   </section>
 
   <!-- SETTINGS -->
+  <section id="tab-leave" class="hide">
+    <div class="card">
+      <h2>رصيد إجازاتي</h2>
+      <div class="kpi" style="margin-top:10px">
+        <div class="box"><div class="num" id="lvEnt">—</div><div class="lbl">الرصيد السنوي</div></div>
+        <div class="box"><div class="num" id="lvUsed">—</div><div class="lbl">اتاخد السنة دي</div></div>
+      </div>
+      <div class="kpi" style="margin-top:10px">
+        <div class="box"><div class="num" id="lvLeft">—</div><div class="lbl">الباقي</div></div>
+        <div class="box"><div class="num" id="lvAheadN">—</div><div class="lbl">محجوز جاي</div></div>
+      </div>
+      <div class="muted" id="lvNote" style="margin-top:10px">—</div>
+    </div>
+    <div class="card">
+      <h2>إجازاتي المسجلة</h2>
+      <div id="lvList" style="margin-top:6px"></div>
+    </div>
+  </section>
+
   <section id="tab-set" class="hide">
     <div class="card">
       <h2>اسمك</h2>
@@ -660,6 +654,7 @@ ol.steps li{margin-bottom:7px}
   <button data-tab="sale"><span class="ic">◈</span>بيع</button>
   <button data-tab="log"><span class="ic">☰</span>سجلي</button>
   <button data-tab="month"><span class="ic">▤</span>الشهر</button>
+  <button data-tab="leave" id="navLeave" class="hide"><span class="ic">☀</span>إجازة</button>
   <button data-tab="set"><span class="ic">⚙</span>الإعدادات</button>
 </nav>
 <div id="dupWrap" class="hide" role="dialog" aria-modal="true" aria-labelledby="dupTitle">
@@ -685,7 +680,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1863';
+  var BUILD = '1864';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -732,8 +727,10 @@ ol.steps li{margin-bottom:7px}
   var PLANSYNC = { on:true };
   var PLAN_KIND = 'خطة اليوم';
   var PLANINTENT = {};
-  function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length +
-    (ST.starts||[]).filter(function(s){ return !s.synced; }).length; }
+  function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced && !v.rejected; }).length +
+    (ST.starts||[]).filter(function(s){ return !s.synced && !s.rejected; }).length; }
+  function rejectedCount(){ return ST.visits.filter(function(v){ return !!v.rejected; }).length +
+    (ST.starts||[]).filter(function(s){ return !!s.rejected; }).length; }
   // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
   function pendingPlanDay(){
     if(!PLANSYNC.on) return '';
@@ -771,18 +768,64 @@ ol.steps li{margin-bottom:7px}
              appt:(v.appt?1:0), quality:(isQuality(v)?1:0), note:noteWithTag(v), off:(v.off?1:0),
              feedback:(v.feedback||''), docs:(v.docs||'') };
   }
+  // ---------- الطابور: زيارة محفوظة على الموبايل لحد ما الشيت يأكدها ----------
+  function syncMeta(){ ST.syncMeta = ST.syncMeta || {fails: 0, nextAt: 0}; return ST.syncMeta; }
+  function syncMetaFail(){
+    var m = syncMeta();
+    m.fails = (m.fails || 0) + 1;
+    var waits = [30, 60, 120, 300, 600, 900];
+    m.nextAt = Date.now() + waits[Math.min(m.fails - 1, waits.length - 1)] * 1000;
+    save(ST);
+  }
+  function syncMetaReset(){ ST.syncMeta = {fails: 0, nextAt: 0}; save(ST); }
+  // لو الاتصال قطع بعد ما بعتّ ومش عارفين الشيت استلم ولا لأ: بنقرا الشيت ونتأكد قبل أي إعادة إرسال،
+  // عشان مايتكتبش نفس السطر مرتين قبل ما يجي الـdedupe من ناحية السكريبت.
+  function verifySent(batch){
+    if(!batch || !batch.length) return Promise.resolve(0);
+    var u = SYNC.url + '?token=' + encodeURIComponent(SYNC.token) +
+            '&from=' + todayYmd() + '&to=' + todayYmd() + '&_=' + Date.now();
+    return fetch(u, {cache: 'no-store'}).then(function(r){ return r.json(); }).then(function(res){
+      if(!res || !res.ok || !Array.isArray(res.rows)) return 0;
+      var got = {};
+      res.rows.forEach(function(r){
+        var kd = String(r.kind || '');
+        if(kd === PLAN_KIND || kd === START_KIND) return;
+        var lc = locOfRow(r.note);
+        got[(r.rep || '') + '|' + (r.d || '') + '|' + normName(r.name || '') + '|' +
+            (lc ? lc.lat.toFixed(5) + ',' + lc.lon.toFixed(5) : '')] = 1;
+      });
+      var n = 0;
+      batch.forEach(function(v){
+        var lc = v.loc;
+        var k = (v.rep || '') + '|' + (v.d || '') + '|' + normName(v.name || '') + '|' +
+                (lc ? Number(lc.lat).toFixed(5) + ',' + Number(lc.lon).toFixed(5) : '');
+        if(got[k] && !v.synced){ v.synced = true; delete v.rejected; n++; }
+      });
+      if(n) save(ST);
+      return n;
+    }).catch(function(){ return 0; });
+  }
   function syncNow(quiet){
     if(!SYNC.url || !SYNC.token){ if(!quiet) setSyncBar('المزامنة لسه مش متظبطة، الزيارات محفوظة على الموبايل'); return; }
     if(syncing){ syncQueued = true; return; }
-    var q = ST.visits.filter(function(v){ return !v.synced; });
-    var sq = (ST.starts || []).filter(function(s){ return !s.synced; });
+    var q = ST.visits.filter(function(v){ return !v.synced && !v.rejected; });
+    var sq = (ST.starts || []).filter(function(s){ return !s.synced && !s.rejected; });
     var pday = pendingPlanDay();
     if(!q.length && !sq.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
-    if(navigator.onLine === false){ setSyncBar((q.length + sq.length) + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع'); return; }
+    var meta = syncMeta();
+    if(quiet && meta.nextAt && Date.now() < meta.nextAt){
+      setSyncBar((q.length + sq.length) + ' زيارة محفوظة على الموبايل — هتتبعت لوحدها أول ما الشبكة ترجع');
+      return;
+    }
+    if(navigator.onLine === false){
+      setSyncBar((q.length + sq.length) + ' زيارة محفوظة على الموبايل — هتتبعت لوحدها أول ما الشبكة ترجع');
+      return;
+    }
     syncing = true;
-    setSyncBar((q.length + sq.length) ? ('بيزامن ' + (q.length + sq.length) + ' زيارة...') : 'بيزامن الخطة...');
+    setSyncBar((q.length + sq.length) ? ('بيبعت ' + (q.length + sq.length) + ' زيارة...') : 'بيبعت الخطة...');
     var ids = q.map(function(v){ return v.id; });
     var sids = sq.map(function(s){ return s.id; });
+    var batch = q.slice();
     var body = { token: SYNC.token, rep: ST.rep, visits: q.map(payloadOf).concat(sq.map(startPayloadOf)) };
     if(pday){
       body.plans = (ST.plans[pday]||[]).map(function(e){ return planPayloadOf(e, ST.rep); });
@@ -797,8 +840,9 @@ ol.steps li{margin-bottom:7px}
       .then(function(res){
         if(res && res.ok){
           if(res.rep) applyServerRep(res.rep);
-          ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0) v.synced = true; });
-          (ST.starts||[]).forEach(function(s){ if(sids.indexOf(s.id)>=0) s.synced = true; });
+          ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0){ v.synced = true; delete v.rejected; } });
+          (ST.starts||[]).forEach(function(s){ if(sids.indexOf(s.id)>=0){ s.synced = true; delete s.rejected; } });
+          syncMetaReset();
           if(pday && res && res.plansOk){
             (ST.plans[pday]||[]).forEach(function(e){ e.synced = true; });
             ST.planDirty = ST.planDirty || {};
@@ -811,18 +855,29 @@ ol.steps li{margin-bottom:7px}
           }
           save(ST);
           if(pendingPlanDay()) setTimeout(function(){ syncNow(true); }, 80);
-          setSyncBar(ids.length ? ('اتزامن ' + ids.length + ' زيارة ✓')
-            : (sids.length ? 'بداية اليوم اتسجلت ✓' : 'الخطة اتزامنت ✓'), true);
+          markBannerSent(ids);
+          setSyncBar(ids.length ? ('اتسجلت في الشيت ✓ (' + ids.length + ')')
+            : (sids.length ? 'بداية اليوم اتسجلت في الشيت ✓' : 'الخطة اتزامنت ✓'), true);
           setTimeout(function(){ if(pendingCount()===0) setSyncBar(''); }, 2500);
         } else {
-          setSyncBar('السيرفر رفض: ' + ((res && res.error) || 'خطأ') + ' — الزيارات محفوظة وهنحاول تاني');
+          // رفض حقيقي من الشيت: بنعلّم السطور ونوقف المحاولة التلقائية لحد ما المندوب يدوس «زامن دلوقتي»
+          var why = String((res && (res.error || res.message)) || 'رفض من الشيت').slice(0, 140);
+          batch.forEach(function(v){ v.rejected = {reason: why, at: Date.now()}; });
+          (ST.starts||[]).forEach(function(s){ if(sids.indexOf(s.id)>=0) s.rejected = {reason: why, at: Date.now()}; });
+          save(ST);
+          setSyncBar('الشيت رفض ' + batch.length + ' زيارة: ' + why + ' — محفوظة في «سجلي»، دوس «زامن دلوقتي» تجربها تاني');
         }
       })
       .catch(function(){
-        setSyncBar((q.length + sq.length) + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع');
+        // الشبكة قطعت ومش عارفين وصلت ولا لأ
+        syncMetaFail();
+        verifySent(batch).then(function(n){
+          if(n){ setSyncBar('اتأكدنا إن ' + n + ' زيارة وصلت الشيت ✓', true); }
+          else { setSyncBar((q.length + sq.length) + ' زيارة محفوظة على الموبايل — هتتبعت لوحدها أول ما الشبكة ترجع'); }
+        });
       })
       .then(function(){
-        syncing = false; renderLog(); renderSyncBtn();
+        syncing = false; renderLog(); renderSyncBtn(); renderHeader(); renderStart();
         if(syncQueued){ syncQueued = false; setTimeout(function(){ syncNow(true); }, 60); }
       });
   }
@@ -1081,7 +1136,8 @@ ol.steps li{margin-bottom:7px}
              '<div class="sic">✓</div>' +
              '<div class="stxt"><b>بدأت النهاردة ' + hhmmOf(st.c) + '</b>' +
                '<div class="sm">' + (loc ? ('المكان اتسجل · دقة ±' + (acc == null ? '?' : acc) + 'م') : 'من غير مكان') +
-               (isNaN(when) ? '' : ' · ' + durText(Date.now() - when)) + '</div></div>' +
+               (isNaN(when) ? '' : ' · ' + durText(Date.now() - when)) +
+               (st.synced ? '' : (st.rejected ? ' · الشيت رفضها — جرّب تاني من الإعدادات' : ' · محفوظة على الموبايل — مستنية نت')) + '</div></div>' +
              '<button type="button" class="ghost sm" id="startAgain">إعادة بدء</button>' +
            '</div>' +
            '<div class="muted hide" id="startConfirm" style="margin-top:8px">' +
@@ -1860,15 +1916,30 @@ ol.steps li{margin-bottom:7px}
     if(on){ b.textContent = label || 'بيحفظ...'; } else { updateVisitDateHint(); }
   }
   function countOn(day){ return (ST.visits||[]).filter(function(v){ return v.d === day; }).length; }
+  var bannerVisit = '';
   function showSavedBanner(v){
     var w = $('savedBanner'); if(!w) return;
     var n = $('savedName'), sub = $('savedSub'), cnt = countOn(v.d);
+    bannerVisit = v.id || '';
     if(n) n.textContent = v.name;
-    var locNote = v.loc ? (' · المكان اتسجل' + (v.loc.acc != null ? ' ±' + Math.round(v.loc.acc) + 'م' : '')) : ' · من غير لوكيشن';
-    if(sub) sub.textContent = (isLateVisit(v)
-      ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة · ' + cnt + ' زيارة في اليوم ده')
-      : ('اتسجلت النهاردة · ' + cnt + ' زيارة النهاردة')) + locNote;
+    var locNote = v.loc ? (' · المكان اتسجل' + (v.loc.acc != null ? ' ±' + Math.round(v.loc.acc) + 'م' : '')) : '';
+    var queued = !v.synced;
+    w.classList.toggle('queued', queued);
+    var ic = w.querySelector('.sb-ic'); if(ic) ic.textContent = queued ? '⏳' : '✓';
+    if(sub) sub.textContent = queued
+      ? ('محفوظة على الموبايل — لسه ما وصلتش الشيت. هتتبعت لوحدها أول ما النت يرجع' + locNote)
+      : ((isLateVisit(v) ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة · ' + cnt + ' زيارة في اليوم ده')
+          : ('اتسجلت في الشيت ✓ · ' + cnt + ' زيارة النهاردة')) + locNote);
     w.classList.remove('hide');
+  }
+  function markBannerSent(ids){
+    var w = $('savedBanner');
+    if(!w || w.classList.contains('hide') || !bannerVisit || !ids || ids.indexOf(bannerVisit) < 0) return;
+    w.classList.remove('queued');
+    var ic = w.querySelector('.sb-ic'); if(ic) ic.textContent = '✓';
+    var sub = $('savedSub');
+    if(sub) sub.textContent = 'وصلت الشيت ✓ — اتسجلت';
+    setTimeout(function(){ hideSavedBanner(); }, 4000);
   }
   function hideSavedBanner(){ var w = $('savedBanner'); if(w) w.classList.add('hide'); }
   function hhmmOf(iso){
@@ -2053,7 +2124,8 @@ ol.steps li{margin-bottom:7px}
 
   function renderHeader(){
     $('repLine').textContent = ST.rep ? ST.rep + ' · ' + (ST.visits.length) + ' زيارة مسجلة' : 'اختار اسمك من الإعدادات';
-    $('todayPill').textContent = countToday() + ' زيارة النهاردة';
+    var p = pendingCount();
+    $('todayPill').textContent = countToday() + ' زيارة النهاردة' + (p ? ' · ' + p + ' مستنية' : '');
   }
 
   function renderLog(){
@@ -2074,7 +2146,9 @@ ol.steps li{margin-bottom:7px}
       var left = el('div');
       left.appendChild(el('div', null, v.name));
       var vKind = kindTextFor(vType, v.kind);
-      var dline = el('div','d', v.d + ' · ' + vKind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') + (v.synced? '' : ' · مش متزامن'));
+      var dline = el('div','d', v.d + ' · ' + vKind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') +
+        (v.rejected ? ' · مرفوضة من الشيت' : (v.synced ? ' · في الشيت ✓' : ' · محفوظة على الموبايل — مستنية نت')));
+      if(v.rejected) dline.style.color = '#8C2F1E';
       if(vType){
         var vlab = el('span','tlab', typeWord(vType));
         vlab.style.marginInlineStart = '0';
@@ -2866,7 +2940,7 @@ ol.steps li{margin-bottom:7px}
   }
   var MSEC = {key: 'visits'};
   function mgrSetSec(k){
-    var keys = ['visits', 'lists', 'plan', 'target', 'sale', 'leave'];
+    var keys = ['visits', 'lists', 'plan', 'target', 'sale'];
     if(keys.indexOf(k) < 0) k = 'visits';
     MSEC.key = k;
     keys.forEach(function(x){
@@ -2881,148 +2955,8 @@ ol.steps li{margin-bottom:7px}
     if(k === 'plan') renderMgrLists();
     if(k === 'sale') renderSale();
     if(k === 'target') renderTargetSec();
-    if(k === 'leave') renderLeave();
     window.scrollTo(0, 0);
   }
-  // ---------- الإجازات ----------
-  var LEAVE = {ok:false, ent:[], rows:[], err:'', loading:false, sending:false};
-  var LEAVE_DEF = 21;
-  var LEAVE_YEAR = new Date().getFullYear();
-  function lvNum(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
-  function lvDate(s){ var p = String(s||'').split('-'); return p.length===3 ? new Date(+p[0], +p[1]-1, +p[2]) : null; }
-  function lvDaysBetween(a,b){ var d1=lvDate(a), d2=lvDate(b); if(!d1||!d2) return 0; var n=Math.round((d2-d1)/86400000)+1; return n>0?n:0; }
-  function lvDaysOf(r){ var n = lvNum(r && r.days); return n>0 ? n : lvDaysBetween(r && r.from, r && r.to); }
-  function lvYearOf(r){ return String((r && r.from)||'').slice(0,4); }
-  function lvUrl(){ return MANAGER.url || MANAGER.script || ''; }
-  function lvRepList(){ return REPS.filter(function(r){ return !!r; }).concat([VACANT_REP]); }
-  function lvEntOf(rep){
-    for(var i=0;i<LEAVE.ent.length;i++){ var e=LEAVE.ent[i]; if(e && e.rep === rep) return lvNum(e.days) || LEAVE_DEF; }
-    return LEAVE_DEF;
-  }
-  function lvPost(body){
-    body.token = MANAGER.token;
-    return fetch(lvUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)})
-      .then(function(r){ return r.json(); });
-  }
-  function lvLoad(quiet){
-    var u0 = lvUrl();
-    if(!u0){ LEAVE.err = 'لينك السكريبت مش متظبط'; renderLeave(); return; }
-    LEAVE.loading = true;
-    var u = u0 + '?token=' + encodeURIComponent(MANAGER.token) + '&leaves=1&_=' + Date.now();
-    fetch(u, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){
-      LEAVE.loading = false;
-      if(!res || !res.ok || !res.leavesOk){
-        LEAVE.ok = false; LEAVE.err = 'الإجازات لسه مش متظبطة على السكريبت (محتاجة نسخة جديدة من السكريبت)';
-        renderLeave(); return;
-      }
-      LEAVE.ok = true; LEAVE.err = '';
-      LEAVE.rows = Array.isArray(res.leaves) ? res.leaves : [];
-      LEAVE.ent = Array.isArray(res.ent) ? res.ent : [];
-      renderLeave();
-    }).catch(function(){
-      LEAVE.loading = false; LEAVE.ok = false; LEAVE.err = 'مش عارف يقرا الإجازات (شبكة أو صلاحية)';
-      renderLeave();
-    });
-  }
-  function lvFillReps(){
-    var sel = $('lvRep'); if(!sel) return;
-    var cur = sel.value;
-    sel.innerHTML = lvRepList().map(function(r){ return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
-    if(cur) sel.value = cur;
-  }
-  function lvSetDays(){
-    var f = ($('lvFrom')||{}).value || '', t = ($('lvTo')||{}).value || '';
-    if(f && t && t >= f){ var d = lvDaysBetween(f, t); if(d) $('lvDays').value = d; }
-  }
-  function renderLeave(){
-    var box = $('lvRows'); if(!box) return;
-    lvFillReps();
-    if($('lvState')) $('lvState').textContent = LEAVE.loading ? 'بيقرا...' : (LEAVE.err || '');
-    if(!LEAVE.ok){
-      box.innerHTML = '<div class="muted">' + esc(LEAVE.err || 'مفيش بيانات') + '</div>';
-      if($('lvAhead')) $('lvAhead').innerHTML = '<div class="muted">—</div>';
-      return;
-    }
-    var t = todayYmd(), y = String(LEAVE_YEAR), html = '';
-    lvRepList().forEach(function(rep, idx){
-      var ent = lvEntOf(rep), used = 0, ahead = 0;
-      LEAVE.rows.forEach(function(r){
-        if(!r || r.rep !== rep) return;
-        var d = lvDaysOf(r);
-        if(lvYearOf(r) === y) used += d;
-        if(String(r.from||'') > t) ahead += d;
-      });
-      var left = ent - used;
-      html += '<div class="tgtrow' + (rep === VACANT_REP ? ' vac' : '') + '"><div>' +
-        '<div class="n">' + esc(rep === VACANT_REP ? 'وسط البلد' : rep) + (rep === VACANT_REP ? ' <span class="tag">شاغر</span>' : '') + '</div>' +
-        '<div class="m">اتاخد ' + used + ' يوم · الباقي ' + left + (ahead ? ' · محجوز جاي ' + ahead : '') + '</div>' +
-        '<div class="m">الرصيد السنوي <input type="number" min="0" max="60" id="lvEnt' + idx + '" value="' + ent + '" dir="ltr" style="width:70px;display:inline-block;padding:4px 6px;font-size:14px"></div>' +
-        '</div><div class="v">' + left + '<small>يوم</small></div></div>';
-    });
-    box.innerHTML = html;
-    lvRepList().forEach(function(rep, idx){
-      var inp = $('lvEnt' + idx); if(!inp) return;
-      inp.addEventListener('change', function(){
-        var v = lvNum(inp.value);
-        if(!(v > 0) || v > 60){ toast('الرصيد لازم بين 1 و60'); inp.value = lvEntOf(rep); return; }
-        lvPost({ent:[{rep:rep, days:v}]}).then(function(res){
-          if(res && res.ok && res.leavesOk){ toast('الرصيد اتظبط ✓'); lvLoad(true); }
-          else { toast('مش اتحفظ: ' + ((res && res.error) || 'السكريبت رفض')); inp.value = lvEntOf(rep); }
-        }).catch(function(){ toast('مش اتحفظ (شبكة)'); inp.value = lvEntOf(rep); });
-      });
-    });
-    var ab = $('lvAhead');
-    if(ab){
-      var fut = LEAVE.rows.filter(function(r){ return r && String(r.from||'') > t; })
-        .sort(function(a,b){ return String(a.from||'').localeCompare(String(b.from||'')); });
-      ab.innerHTML = fut.length ? fut.map(function(r){
-        var same = String(r.from||'') === String(r.to||'');
-        var lab = same ? ddmmOf(r.from) : (ddmmOf(r.from) + ' → ' + ddmmOf(r.to));
-        return '<div class="item" style="display:block"><div><b>' + esc(r.rep === VACANT_REP ? 'وسط البلد' : r.rep) + '</b> · ' + esc(lab) + ' · ' + lvDaysOf(r) + ' يوم' +
-          (r.reason ? '<div class="muted">' + esc(r.reason) + '</div>' : '') + '</div></div>';
-      }).join('') : '<div class="muted">مفيش إجازات محجوزة جاي.</div>';
-    }
-  }
-  function lvSave(){
-    if(LEAVE.sending) return;
-    if(!LEAVE.ok){ toast('الإجازات لسه مش متظبطة على السكريبت'); return; }
-    var rep = ($('lvRep')||{}).value || '';
-    var from = ($('lvFrom')||{}).value || '';
-    var to = ($('lvTo')||{}).value || '';
-    var days = lvNum(($('lvDays')||{}).value);
-    var why = (($('lvWhy')||{}).value || '').trim();
-    if(!rep){ toast('اختار المندوب'); return; }
-    if(!from || !to){ toast('حدد من وإلى'); return; }
-    if(to < from){ toast('تاريخ النهاية قبل البداية'); return; }
-    if(!(days > 0)) days = lvDaysBetween(from, to);
-    if(!(days > 0)){ toast('عدد الأيام مش صح'); return; }
-    var btn = $('lvSave');
-    LEAVE.sending = true;
-    if(btn){ btn.disabled = true; btn.textContent = 'بيحفظ...'; }
-    lvPost({leaves:[{id:'lv-' + Date.now() + '-' + Math.floor(Math.random()*900+100), rep:rep, from:from, to:to, days:days, reason:why, by:'manager', at:new Date().toISOString()}]})
-      .then(function(res){
-        LEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
-        if(res && res.ok && res.leavesOk){
-          toast('الإجازة اتسجلت ✓');
-          if($('lvWhy')) $('lvWhy').value = '';
-          if($('lvDays')) $('lvDays').value = '';
-          lvLoad(true);
-        } else {
-          toast('مش اتسجلت: ' + ((res && res.error) || 'السكريبت رفض'));
-        }
-      }).catch(function(){
-        LEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
-        toast('مش اتسجلت (شبكة)');
-      });
-  }
-  (function(){
-    var rf = $('lvRefresh'); if(rf) rf.addEventListener('click', function(){ lvLoad(false); });
-    var sv = $('lvSave'); if(sv) sv.addEventListener('click', lvSave);
-    var f = $('lvFrom'); if(f) f.addEventListener('change', lvSetDays);
-    var t = $('lvTo'); if(t) t.addEventListener('change', lvSetDays);
-    if(lvUrl()) setTimeout(function(){ lvLoad(true); }, 700);
-  })();
-
   var MGRDET = {show: null};
   function mgrSetDetails(show){
     MGRDET.show = !!show;
@@ -3285,7 +3219,7 @@ ol.steps li{margin-bottom:7px}
   function switchTab(t){
     hideSavedBanner();
     curTab = t;
-    ['new','lists','plan','log','target','sale','month','set'].forEach(function(x){
+    ['new','lists','plan','log','target','sale','month','leave','set'].forEach(function(x){
       $('tab-'+x).classList.toggle('hide', x!==t);
     });
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function(b){
@@ -3296,10 +3230,79 @@ ol.steps li{margin-bottom:7px}
     if(t==='plan') renderPlan();
     if(t==='log') renderLog();
     if(t==='month') renderMonth();
+    if(t==='leave') renderLeave();
     if(t==='target') renderTargetOnly();
     if(t==='sale'){ renderTarget(); if(SALES.mode==='sheet') refreshSales(true); }
     window.scrollTo(0,0);
   }
+
+  // ---------- الإجازات ----------
+  var LEAVE = {ok:false, ent:[], rows:[], err:'', loading:false};
+  var LEAVE_DEF = 21;
+  var LEAVE_YEAR = new Date().getFullYear();
+  function lvNum(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  function lvDate(s){ var p = String(s||'').split('-'); return p.length===3 ? new Date(+p[0], +p[1]-1, +p[2]) : null; }
+  function lvDaysBetween(a,b){ var d1=lvDate(a), d2=lvDate(b); if(!d1||!d2) return 0; var n=Math.round((d2-d1)/86400000)+1; return n>0?n:0; }
+  function lvDaysOf(r){ var n = lvNum(r && r.days); return n>0 ? n : lvDaysBetween(r && r.from, r && r.to); }
+  function lvYearOf(r){ return String((r && r.from)||'').slice(0,4); }
+  function lvEntOf(rep){
+    for(var i=0;i<LEAVE.ent.length;i++){ var e=LEAVE.ent[i]; if(e && e.rep === rep) return lvNum(e.days) || LEAVE_DEF; }
+    return LEAVE_DEF;
+  }
+  function lvMine(){ return LEAVE.rows.filter(function(r){ return r && r.rep === ST.rep; }); }
+  function lvNav(){
+    var b = $('navLeave'); if(!b) return;
+    if(LEAVE.ok) b.classList.remove('hide'); else b.classList.add('hide');
+    if(!LEAVE.ok && curTab === 'leave') switchTab('new');
+  }
+  function lvLoad(quiet){
+    if(!SYNC.url) return;
+    LEAVE.loading = true;
+    var u = SYNC.url + '?token=' + encodeURIComponent(SYNC.token) + '&leaves=1&_=' + Date.now();
+    fetch(u, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){
+      LEAVE.loading = false;
+      if(!res || !res.ok || !res.leavesOk){
+        LEAVE.ok = false; LEAVE.err = 'الإجازات لسه مش متظبطة على السيرفر';
+        lvNav(); if(curTab === 'leave') renderLeave(); return;
+      }
+      LEAVE.ok = true; LEAVE.err = '';
+      LEAVE.rows = Array.isArray(res.leaves) ? res.leaves : [];
+      LEAVE.ent = Array.isArray(res.ent) ? res.ent : [];
+      lvNav(); renderLeave();
+    }).catch(function(){
+      LEAVE.loading = false; LEAVE.ok = false; LEAVE.err = 'مش عارف يقرا الإجازات (شبكة)';
+      lvNav(); if(curTab === 'leave') renderLeave();
+    });
+  }
+  function lvRowHtml(r){
+    var d = lvDaysOf(r);
+    var same = String(r.from||'') === String(r.to||'');
+    var lab = same ? ddmmOf(r.from) : (ddmmOf(r.from) + ' → ' + ddmmOf(r.to));
+    return '<div class="item" style="display:block"><div>' + esc(lab) + ' · ' + d + ' يوم' +
+      (r.reason ? '<div class="muted">' + esc(r.reason) + '</div>' : '') + '</div></div>';
+  }
+  function renderLeave(){
+    var mine = lvMine(), y = String(LEAVE_YEAR), t = todayYmd(), used = 0, ahead = 0;
+    mine.forEach(function(r){
+      if(lvYearOf(r) === y) used += lvDaysOf(r);
+      if(String(r.from||'') > t) ahead += lvDaysOf(r);
+    });
+    var ent = lvEntOf(ST.rep);
+    if($('lvEnt')) $('lvEnt').textContent = ent;
+    if($('lvUsed')) $('lvUsed').textContent = used;
+    if($('lvLeft')) $('lvLeft').textContent = Math.max(0, ent - used);
+    if($('lvAheadN')) $('lvAheadN').textContent = ahead;
+    if($('lvNote')){
+      $('lvNote').textContent = LEAVE.err ? LEAVE.err
+        : ('سنة ' + y + ' · الرصيد السنوي ' + ent + ' يوم · اتاخد ' + used + ' · الباقي ' + Math.max(0, ent - used) + (ahead ? ' · محجوز جاي ' + ahead : ''));
+    }
+    var box = $('lvList');
+    if(box){
+      var sorted = mine.slice().sort(function(a,b){ return String(b.from||'').localeCompare(String(a.from||'')); });
+      box.innerHTML = sorted.length ? sorted.map(lvRowHtml).join('') : '<div class="muted">مفيش إجازات مسجلة ليك السنة دي.</div>';
+    }
+  }
+  if(SYNC.url) setTimeout(function(){ lvLoad(true); }, 900);
 
   // ---------- wiring ----------
   $('pModeDocs').addEventListener('click', function(){ pMode='d'; $('pModeDocs').setAttribute('aria-pressed','true'); $('pModeAccs').setAttribute('aria-pressed','false'); renderPlanPicker(); });
@@ -3355,10 +3358,18 @@ ol.steps li{margin-bottom:7px}
   function renderSyncBtn(){
     var b = $('syncState'); if(!b) return;
     if(!SYNC.url || !SYNC.token){ b.textContent = 'المزامنة مش متظبطة. كل زيارة محفوظة على الموبايل ومش بتضيع.'; return; }
-    var p = pendingCount();
-    b.textContent = p ? (p + ' زيارة لسه ما اتزامنتش. هتتبعت لوحدها أول ما يبقى فيه نت.') : 'كل الزيارات اتزامنت ✓';
+    var p = pendingCount(), rj = rejectedCount();
+    b.textContent = rj
+      ? (rj + ' زيارة الشيت رفضها. محفوظة في «سجلي» — دوس «زامن دلوقتي» تجربها تاني.')
+      : (p ? (p + ' زيارة محفوظة على الموبايل ومستنية نت. هتتبعت لوحدها أول ما الشبكة ترجع.')
+           : 'كل الزيارات وصلت الشيت ✓');
   }
-  $('syncBtn').addEventListener('click', function(){ syncNow(false); renderSyncBtn(); });
+  $('syncBtn').addEventListener('click', function(){
+    ST.visits.forEach(function(v){ if(v.rejected) delete v.rejected; });
+    (ST.starts||[]).forEach(function(s){ if(s.rejected) delete s.rejected; });
+    syncMetaReset(); save(ST); renderLog();
+    syncNow(false); renderSyncBtn();
+  });
   window.addEventListener('online', function(){ syncNow(true); renderSyncBtn(); });
   setInterval(function(){ if(pendingCount()) syncNow(true); }, 60000);
   $('backupBtn').addEventListener('click', function(){
