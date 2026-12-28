@@ -1,0 +1,132 @@
+/* ===== الإجازات — يُضاف في آخر Code.gs =====
+   يقرأ ويكتب في تابين جديدين في نفس الشيت:
+     «إجازات»       : id | rep | from | to | days | reason | by | at
+     «إجازات إعداد» : rep | days
+   الاستخدام (سطرين بس في الدوال الموجودة):
+     doGet  : if (e.parameter && e.parameter.leaves) return <json>({ok:true, leavesOk:true, leaves:lvLeaves_(), ent:lvEnt_()});
+     doPost : var lvA = lvWriteLeaves_(body.leaves); var lvB = lvWriteEnt_(body.ent);
+              ثم ضيف في رد الـPOST: leavesOk:true, leavesAdded:lvA, entUpdated:lvB
+   <json> = نفس دالة الرد المستخدمة في الملف (ContentService).
+   ملاحظة: التواريخ بتتكتب نص yyyy-MM-dd، والقارئ بيفهم التاريخ لو الشيت رجّعه Date.
+*/
+var LV_TAB = 'إجازات';
+var LV_CFG = 'إجازات إعداد';
+var LV_HEAD = ['id', 'rep', 'from', 'to', 'days', 'reason', 'by', 'at'];
+var LV_CFG_HEAD = ['rep', 'days'];
+
+function lvBook_() {
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function lvTab_(name, head) {
+  var ss = lvBook_();
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function lvRead_(name, head) {
+  var sh = lvTab_(name, head);
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();
+  return vals.map(function (r) {
+    var o = {};
+    head.forEach(function (k, i) { o[k] = r[i]; });
+    return o;
+  }).filter(function (o) { return String(o.id || o.rep || '') !== ''; });
+}
+
+function lvYmd_(v) {
+  if (v instanceof Date) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return String(v || '');
+}
+
+function lvDays_(from, to, days) {
+  var d = Number(days);
+  if (d > 0) return d;
+  var a = new Date(String(from) + 'T00:00:00');
+  var b = new Date(String(to) + 'T00:00:00');
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+  var n = Math.round((b - a) / 86400000) + 1;
+  return n > 0 ? n : 0;
+}
+
+function lvLeaves_() {
+  return lvRead_(LV_TAB, LV_HEAD).map(function (o) {
+    return {
+      id: String(o.id || ''),
+      rep: String(o.rep || ''),
+      from: lvYmd_(o.from),
+      to: lvYmd_(o.to),
+      days: Number(o.days) || 0,
+      reason: String(o.reason || ''),
+      by: String(o.by || ''),
+      at: String(o.at || '')
+    };
+  });
+}
+
+function lvEnt_() {
+  return lvRead_(LV_CFG, LV_CFG_HEAD).map(function (o) {
+    return { rep: String(o.rep || ''), days: Number(o.days) || 0 };
+  }).filter(function (o) { return o.rep; });
+}
+
+function lvWriteLeaves_(list) {
+  if (!list || !list.length) return 0;
+  var sh = lvTab_(LV_TAB, LV_HEAD);
+  var have = {};
+  lvLeaves_().forEach(function (o) { have[o.id] = 1; });
+  var rows = [];
+  list.forEach(function (x) {
+    var id = String((x && x.id) || '');
+    if (!id || have[id]) return;
+    have[id] = 1;
+    rows.push([
+      id,
+      String(x.rep || ''),
+      String(x.from || ''),
+      String(x.to || ''),
+      lvDays_(x.from, x.to, x.days),
+      String(x.reason || ''),
+      String(x.by || ''),
+      String(x.at || '')
+    ]);
+  });
+  if (!rows.length) return 0;
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, LV_HEAD.length).setValues(rows);
+  return rows.length;
+}
+
+function lvWriteEnt_(list) {
+  if (!list || !list.length) return 0;
+  var sh = lvTab_(LV_CFG, LV_CFG_HEAD);
+  var last = sh.getLastRow();
+  var at = {};
+  if (last >= 2) {
+    sh.getRange(2, 1, last - 1, 2).getValues().forEach(function (r, i) {
+      if (String(r[0] || '')) at[String(r[0])] = i + 2;
+    });
+  }
+  var n = 0;
+  list.forEach(function (x) {
+    var rep = String((x && x.rep) || '');
+    var days = Number(x && x.days);
+    if (!rep || !(days >= 0)) return;
+    if (at[rep]) {
+      sh.getRange(at[rep], 2).setValue(days);
+    } else {
+      sh.appendRow([rep, days]);
+      at[rep] = sh.getLastRow();
+    }
+    n++;
+  });
+  return n;
+}
