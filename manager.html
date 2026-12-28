@@ -706,7 +706,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1867';
+  var BUILD = '1868';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -855,7 +855,7 @@ ol.steps li{margin-bottom:7px}
       return;
     }
     syncing = true;
-    setSyncBar((q.length + sq.length) ? ('بيبعت ' + (q.length + sq.length) + ' زيارة...') : 'بيبعت الخطة...');
+    setSyncBar((q.length + sq.length) ? ('بيبعت ' + (q.length + sq.length) + ' زيارة...') : (dq.length ? ('بيبعت ' + dq.length + ' حذف...') : 'بيبعت الخطة...'));
     var ids = q.map(function(v){ return v.id; });
     var sids = sq.map(function(s){ return s.id; });
     var dids = dq.map(function(x){ return x.id; });
@@ -892,7 +892,8 @@ ol.steps li{margin-bottom:7px}
           if(pendingPlanDay()) setTimeout(function(){ syncNow(true); }, 80);
           markBannerSent(ids);
           setSyncBar(ids.length ? ('اتسجلت في الشيت ✓ (' + ids.length + ')')
-            : (sids.length ? 'بداية اليوم اتسجلت في الشيت ✓' : 'الخطة اتزامنت ✓'), true);
+            : (sids.length ? 'بداية اليوم اتسجلت في الشيت ✓'
+              : (dids.length ? 'الحذف اتسجل في الشيت ✓' : 'الخطة اتزامنت ✓')), true);
           setTimeout(function(){ if(pendingCount()===0) setSyncBar(''); }, 2500);
         } else {
           // رفض حقيقي من الشيت: بنعلّم السطور ونوقف المحاولة التلقائية لحد ما المندوب يدوس «زامن دلوقتي»
