@@ -245,7 +245,8 @@ ol.steps li{margin-bottom:7px}
 .locchip.near{background:#E7F1EA;color:#1F5B3C;border-color:#BFD9C8}
 .locchip.far{background:#FBE9E4;color:#8C2F1E;border-color:#EBC3B8}
 .locchip.ref{background:#EDF1F7;color:#2C4A72;border-color:#C9D6E8}
-.locchip.none{background:#F2F2F0;color:#6B6B66;border-color:#E0E0DA}
+.locchip.none{background:#FBE9E4;color:#8C2F1E;border-color:#EBC3B8}
+.locchip.old{background:#F2F2F0;color:#6B6B66;border-color:#E0E0DA}
 </style>
 </head>
 <body>
@@ -491,7 +492,7 @@ ol.steps li{margin-bottom:7px}
           </div>
           <div class="card">
             <h2>الزيارات</h2>
-            <div class="muted" style="margin-top:4px">المرجع = أول زيارة للعميل فيها لوكيشن. لو أول زيارة اتسجلت من مكان غلط، دوس «خُد مرجع» على الزيارة الصح.</div>
+            <div class="muted" style="margin-top:4px">المرجع = أول زيارة للعميل فيها لوكيشن، والحد 50 متر: أي زيارة أبعد من كده بتظهر «بعيد». لو أول زيارة اتسجلت من مكان غلط، دوس «خُد مرجع» على الزيارة الصح.</div>
             <div id="mgrList" style="margin-top:6px"></div>
           </div>
         </div>
@@ -810,6 +811,10 @@ ol.steps li{margin-bottom:7px}
   // وبتتعلم في الشيت كمان، والمدير بيشوفها في متابعة الفريق.
   var LATE_TAG = '[[متأخر]]';
   var START_KIND = 'بداية اليوم';
+  // وضع اللوكيشن في الزيارة:
+  //   'warn'  = الزيارة بتتحفظ من غير لوكيشن ومتعلمة «بدون لوكيشن» باللون الأحمر عند المدير
+  //   'block' = مفيش حفظ خالص من غير لوكيشن (الزرار مقفول + رسالة)
+  var LOCMODE = 'block';
 
   // ---------- اللوكيشن (GPS) ----------
   // الفكرة: كل زيارة بتسجل مكانها في «الملاحظة» بعلامة مقروءة للسكريبت:
@@ -825,6 +830,13 @@ ol.steps li{margin-bottom:7px}
     if(!loc || typeof loc.lat !== 'number' || typeof loc.lon !== 'number') return '';
     var acc = (loc.acc != null && isFinite(loc.acc)) ? Math.round(loc.acc) : '';
     return '[[loc:' + loc.lat.toFixed(6) + ',' + loc.lon.toFixed(6) + (acc !== '' ? ',' + acc : '') + ']]';
+  }
+  function rowLoc(r){
+    if(r && r.lat != null && r.lon != null && r.lat !== '' && r.lon !== ''){
+      var la = parseFloat(r.lat), lo = parseFloat(r.lon), ac = parseFloat(r.acc);
+      if(isFinite(la) && isFinite(lo)) return {lat: la, lon: lo, acc: isFinite(ac) ? ac : null};
+    }
+    return locOfRow(r && r.note);
   }
   function locOfRow(note){
     var m = String(note || '').match(LOCTAG_RE);
@@ -898,16 +910,21 @@ ol.steps li{margin-bottom:7px}
       default: return {cls: 'idle', txt: 'اللوكيشن هيتسجل مع الزيارة (هنطلب الإذن أول مرة)'};
     }
   }
+  function locBlocked(){ return LOCMODE === 'block' && !(LOC.state === 'ok' && LOC.lat != null); }
   function renderLoc(){
     var lt = locStateText(), s = $('locStrip');
-    var retry = (LOC.state === 'denied' || LOC.state === 'unavailable' || LOC.state === 'timeout');
+    var retry = (LOC.state === 'denied' || LOC.state === 'unavailable' || LOC.state === 'timeout' || LOC.state === 'idle');
+    if(locBlocked()) lt = {cls: 'bad', txt: (LOC.state === 'denied' || LOC.state === 'unsupported')
+      ? 'اللوكيشن مقفول للموقع ده — الزيارة مش هتتحفظ من غيره. افتحه من إعدادات المتصفح (علامة القفل جنب اللينك ← الأذونات ← الموقع) وبعدين «جرّب تاني». كل اللي كتبته محفوظ.'
+      : 'مفيش لوكيشن دلوقتي — الزيارة مش هتتحفظ من غيره. روح مكان فيه شبكة (بره، أو جنب الشباك) واضغط «جرّب تاني». كل اللي كتبته محفوظ.'};
     if(s){
       s.className = 'locline ' + lt.cls;
       s.innerHTML = '<span>' + lt.txt + '</span>' +
-        (retry ? ' <button type="button" class="mini" id="locRetry">جرّب تاني</button>' : '');
+        ((retry && !locBlocked()) ? ' <button type="button" class="mini" id="locRetry">جرّب تاني</button>' : '');
       var r = $('locRetry');
       if(r) r.onclick = function(){ locRequest({force: true}); };
     }
+    syncSaveGate();
     var sl = $('startLocLine');
     if(sl){ sl.className = 'locline ' + lt.cls; sl.innerHTML = '<span>' + lt.txt + '</span>'; }
     renderRefHint();
@@ -919,10 +936,36 @@ ol.steps li{margin-bottom:7px}
     var mine = (ST.visits || []).filter(function(v){ return normName(v.name) === k && v.loc; });
     if(!mine.length) return (LOC.state === 'ok')
       ? 'أول زيارة للعميل ده من عندك — المكان اللي انت فيه هيتسجل مرجع للعميل.'
-      : 'أول زيارة للعميل ده من عندك — من غير لوكيشن مفيش مرجع هيتسجل، والزيارة بتتحفظ عادي.';
+      : (LOCMODE === 'block'
+          ? 'أول زيارة للعميل ده من عندك — المكان هنا هيتسجل مرجع، ومش هينفع تحفظ قبل ما اللوكيشن يشتغل.'
+          : 'أول زيارة للعميل ده من عندك — من غير لوكيشن مفيش مرجع هيتسجل، والزيارة بتتحفظ عادي.');
     mine.sort(function(a, b){ return String((a.d || '') + (a.c || '')).localeCompare(String((b.d || '') + (b.c || ''))); });
     var f = mine[0];
     return 'مرجع العميل متسجل من زيارة يوم ' + ddmmOf(f.d) + ' — بنقيس عليها.';
+  }
+  var locTimer = null, locTries = 0;
+  function stopLocWatchdog(){ if(locTimer){ clearInterval(locTimer); locTimer = null; } }
+  function startLocWatchdog(){
+    stopLocWatchdog(); locTries = 0;
+    locTimer = setInterval(function(){
+      if(!sel || locFresh() || savingVisit){ stopLocWatchdog(); return; }
+      if(LOC.state === 'denied' || LOC.state === 'unsupported' || locTries >= 8){ stopLocWatchdog(); return; }
+      locTries++;
+      locRequest({timeout: 10000});
+    }, 20000);
+  }
+  // في وضع المنع: الزرار مقفول طول ما مفيش لوكيشن
+  function syncSaveGate(){
+    var b = $('saveBtn'); if(!b || !sel) return;
+    if(locBlocked()){
+      b.disabled = false;                      // مش بيسجل — بيدوّر على لوكيشن
+      b.textContent = 'مفيش لوكيشن — دوس لتجربة تاني';
+      b.classList.add('busy');
+    } else if(!savingVisit){
+      b.disabled = false;
+      b.classList.remove('busy');
+      updateVisitDateHint();
+    }
   }
   function renderRefHint(){
     var el2 = $('refHint');
@@ -981,9 +1024,20 @@ ol.steps li{margin-bottom:7px}
                       rep: ST.rep, loc: loc || null, synced: false, restart: !!st});
       save(ST);
       renderStart(); renderSyncBtn(); syncNow(true);
-      toast((st ? 'اتسجلت إعادة بدء ' : 'بدأ اليوم ✓ ') + hhmmOf(pressed) + (loc ? ' · المكان اتسجل' : ' · من غير مكان'));
+      var msg = (st ? 'اتسجلت إعادة بدء ' : 'بدأ اليوم ✓ ') + hhmmOf(pressed) + (loc ? ' · المكان اتسجل' : ' · من غير مكان');
+      var first = st ? rowLoc(st) : null;
+      if(st && first && loc){
+        var dm = haversine(first.lat, first.lon, loc.lat, loc.lon);
+        msg += (dm <= 200) ? ' · في نفس مكان البداية' : (' · بعيد ' + distText(dm) + ' عن مكان البداية');
+      }
+      toast(msg);
     }
     if(locFresh()){ write(locCurrent()); return; }
+    if(LOCMODE === 'block' && (LOC.state === 'denied' || LOC.state === 'unsupported')){
+      if(btn){ btn.disabled = false; btn.textContent = 'START · ابدأ يومك'; }
+      toast('مفيش لوكيشن — البداية مش هتتسجل من غيره');
+      return;
+    }
     if(LOC.state === 'denied' || LOC.state === 'unsupported'){ write(null); return; }
     locRequest({timeout: 8000, cb: function(loc){ write(loc); }});
   }
@@ -1054,7 +1108,7 @@ ol.steps li{margin-bottom:7px}
     (rows || []).forEach(function(r){
       var kd = String(r.kind || '');
       if(kd === PLAN_KIND || kd === START_KIND) return;
-      var loc = locOfRow(r.note); if(!loc) return;
+      var loc = rowLoc(r); if(!loc) return;
       var k = normName(r.name); if(!k) return;
       var ord = String(r.d || '') + ' ' + String(r.at || '');
       if(!by[k] || ord < by[k].ord){
@@ -1075,11 +1129,13 @@ ol.steps li{margin-bottom:7px}
       ' data-d="' + esc(r.d || '') + '" data-at="' + esc(r.at || '') + '" data-rep="' + esc(r.rep || '') + '">خُد مرجع</button>';
   }
   function locChipHTML(r){
-    var loc = locOfRow(r.note);
+    var loc = rowLoc(r);
     var k = normName(r.name);
     var ref = REFS[k] || null;
     var ord = String(r.d || '') + ' ' + String(r.at || '');
-    if(!loc) return '<span class="locchip none">مفيش لوكيشن</span>';
+    if(!loc) return (String(r.d || '') < todayYmd())
+      ? '<span class="locchip old">قبل تفعيل اللوكيشن</span>'
+      : '<span class="locchip none">بدون لوكيشن</span>';
     var acc = (loc.acc != null ? Math.round(loc.acc) : null);
     var accTxt = (acc != null ? ' · ±' + acc + 'م' : '');
     var weak = (acc != null && acc > 150);
@@ -1089,7 +1145,7 @@ ol.steps li{margin-bottom:7px}
         (ref.custom ? '<button type="button" class="mini refclr" data-refname="' + esc(r.name) + '">امسح المرجع</button>' : '');
     }
     var m = haversine(loc.lat, loc.lon, ref.lat, ref.lon);
-    var near = m <= 200;
+    var near = m <= 50;      // زيارة: الحد 50 متر من مرجع العميل
     var h = '<span class="locchip ' + (near ? 'near' : 'far') + '">' +
       (near ? 'قريب' : 'بعيد') + ' · ' + (weak ? '≈' : '') + distText(m) + accTxt +
       (weak ? ' · دقة ضعيفة' : '') + '</span>';
@@ -1105,24 +1161,38 @@ ol.steps li{margin-bottom:7px}
       if(String(r.kind || '') !== START_KIND) return;
       if(normDay(r.d) !== day) return;
       var k = r.rep || '—';
-      if(!byRep[k] || String(r.at || '') < String(byRep[k].at || '')) byRep[k] = r;
+      (byRep[k] = byRep[k] || []).push(r);
+    });
+    Object.keys(byRep).forEach(function(k){
+      byRep[k].sort(function(a, b){ return String(a.at || '').localeCompare(String(b.at || '')); });
     });
     var h = '';
     var started = 0;
     REPS.forEach(function(rep){
-      var s = byRep[rep];
+      var arr = byRep[rep] || [];
+      var s = arr[0];
       if(!s){
         h += '<div class="startrow miss"><div class="n">' + esc(rep) + '</div>' +
              '<div class="m">لسه مبدأش</div><div class="v">—</div></div>';
         return;
       }
       started++;
-      var loc = locOfRow(s.note);
+      var loc = rowLoc(s);
       var acc = (loc && loc.acc != null) ? Math.round(loc.acc) : null;
       var mins = minutesSince(s.d, s.at);
+      var extra = '';
+      if(arr.length > 1){
+        var last = arr[arr.length - 1];
+        var l1 = rowLoc(arr[0]), l2 = rowLoc(last);
+        extra = ' · أعاد البدء ' + esc(last.at || '');
+        if(l1 && l2){
+          var dm = haversine(l1.lat, l1.lon, l2.lat, l2.lon);
+          extra += (dm <= 200) ? ' في نفس المكان' : (' بعيد ' + distText(dm) + ' عن مكان البداية');
+        }
+      }
       h += '<div class="startrow ok"><div class="n">' + esc(rep) + '</div>' +
            '<div class="m">' + (loc ? ('📍 دقة ±' + (acc == null ? '?' : acc) + 'م') : 'من غير مكان') +
-           (mins == null ? '' : ' · ' + durText(mins * 60000)) + '</div>' +
+           (mins == null ? '' : ' · ' + durText(mins * 60000)) + extra + '</div>' +
            '<div class="v">' + esc(s.at || '—') + '</div></div>';
     });
     box.innerHTML = h;
@@ -1734,9 +1804,11 @@ ol.steps li{margin-bottom:7px}
     renderQuick();
     $('formWrap').classList.remove('hide');
     if(!locFresh() && LOC.state !== 'denied' && LOC.state !== 'unsupported') locRequest({timeout: 12000});
+    startLocWatchdog();
     renderLoc();
     updateVisitDateHint();
     $('saveBtn').disabled = false;
+    syncSaveGate();
     var ph = $('pickHint'); if(ph) ph.classList.add('hide');
     switchTab('new');
     setTimeout(function(){ $('formWrap').scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
@@ -1751,7 +1823,7 @@ ol.steps li{margin-bottom:7px}
     visitTypeUI('');
     var ph2 = $('pickHint'); if(ph2) ph2.classList.remove('hide');
     renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderPlan();
-    renderVisitDate(); renderLoc();
+    renderVisitDate(); renderLoc(); stopLocWatchdog();
   }
 
   // ---------- حفظ الزيارة: قفل الزرار + تأكيد واضح + تحذير التكرار ----------
@@ -1810,6 +1882,11 @@ ol.steps li{margin-bottom:7px}
     if(savingVisit) return;                 // الزرار مقفول وهو بيحفظ
     if(!sel) return;
     if(!ST.rep){ renderGate(); window.scrollTo(0,0); toast('اختار اسمك الأول'); return; }
+    if(locBlocked()){
+      toast('مفيش لوكيشن — الزيارة مش هتتحفظ من غيره. اللي كتبته محفوظ، جرّب تاني بعد شوية');
+      locRequest({force: true, timeout: 12000});
+      return;
+    }
     savingVisit = true;
     setSaving(true);
     var prev = findRepeatVisit(sel.rec.n, (vdate || todayYmd()));
@@ -1847,6 +1924,7 @@ ol.steps li{margin-bottom:7px}
     hideRepeatWarning();
     savingVisit = false;
     var cnt = countToday();
+    stopLocWatchdog();
     showSavedBanner(v);
     toast(isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة')
       : ('اتحفظت ✓ ' + cnt + ' زيارة النهاردة') + (v.loc ? '' : ' · من غير لوكيشن'));
