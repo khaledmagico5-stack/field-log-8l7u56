@@ -473,6 +473,7 @@ ol.steps li{margin-bottom:7px}
         <button type="button" data-sec="plan">بلان</button>
         <button type="button" data-sec="target">تارجت</button>
         <button type="button" data-sec="sale">بيع</button>
+        <button type="button" data-sec="leave">إجازات</button>
       </div>
       <div id="mgrPanels">
 
@@ -538,6 +539,25 @@ ol.steps li{margin-bottom:7px}
             <div class="muted" id="tgMonth" style="margin-top:6px">—</div>
             <div class="muted" id="tgNote" style="margin-top:6px">—</div>
             <div id="tgRows" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="mgr-panel hide" id="mgrP-leave">
+          <div class="card">
+            <div class="row" style="display:flex;justify-content:space-between;align-items:center">
+              <h2 style="margin:0">رصيد الإجازات</h2>
+              <button class="chip sm" id="lvRefresh">تحديث</button>
+            </div>
+            <div class="muted" id="lvState" style="margin-top:6px">—</div>
+            <div id="lvRows" style="margin-top:8px"></div>
+          </div>
+          <div class="card">
+            <h2>تسجيل الإجازة</h2>
+            <div class="muted" style="margin-top:6px">التسجيل بيتم من الشات دلوقتي: ابعت الإجازة (المندوب، من، إلى، والسبب) وهي بتتسجل في تاب «إجازات» في الشيت. التاب هنا للقراءة بس لحد ما السكريبت يتظبط ويرجّع الأرقام للمندوبين.</div>
+          </div>
+          <div class="card">
+            <h2>محجوز جاي</h2>
+            <div id="lvAhead" style="margin-top:6px"></div>
           </div>
         </div>
 
@@ -686,7 +706,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1866';
+  var BUILD = '1867';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -3021,7 +3041,7 @@ ol.steps li{margin-bottom:7px}
   }
   var MSEC = {key: 'visits'};
   function mgrSetSec(k){
-    var keys = ['visits', 'lists', 'plan', 'target', 'sale'];
+    var keys = ['visits', 'lists', 'plan', 'target', 'sale', 'leave'];
     if(keys.indexOf(k) < 0) k = 'visits';
     MSEC.key = k;
     keys.forEach(function(x){
@@ -3036,8 +3056,148 @@ ol.steps li{margin-bottom:7px}
     if(k === 'plan') renderMgrLists();
     if(k === 'sale') renderSale();
     if(k === 'target') renderTargetSec();
+    if(k === 'leave') renderLeave();
     window.scrollTo(0, 0);
   }
+  // ---------- الإجازات ----------
+  var LEAVE = {ok:false, ent:[], rows:[], err:'', loading:false, sending:false};
+  var LEAVE_DEF = 21;
+  var LEAVE_YEAR = new Date().getFullYear();
+  function lvNum(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  function lvDate(s){ var p = String(s||'').split('-'); return p.length===3 ? new Date(+p[0], +p[1]-1, +p[2]) : null; }
+  function lvDaysBetween(a,b){ var d1=lvDate(a), d2=lvDate(b); if(!d1||!d2) return 0; var n=Math.round((d2-d1)/86400000)+1; return n>0?n:0; }
+  function lvDaysOf(r){ var n = lvNum(r && r.days); return n>0 ? n : lvDaysBetween(r && r.from, r && r.to); }
+  function lvYearOf(r){ return String((r && r.from)||'').slice(0,4); }
+  function lvUrl(){ return MANAGER.url || MANAGER.script || ''; }
+  function lvRepList(){ return REPS.filter(function(r){ return !!r; }).concat([VACANT_REP]); }
+  function lvEntOf(rep){
+    for(var i=0;i<LEAVE.ent.length;i++){ var e=LEAVE.ent[i]; if(e && e.rep === rep) return lvNum(e.days) || LEAVE_DEF; }
+    return LEAVE_DEF;
+  }
+  function lvPost(body){
+    body.token = MANAGER.token;
+    return fetch(lvUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json(); });
+  }
+  function lvLoad(quiet){
+    var u0 = lvUrl();
+    if(!u0){ LEAVE.err = 'لينك السكريبت مش متظبط'; renderLeave(); return; }
+    LEAVE.loading = true;
+    var u = u0 + '?token=' + encodeURIComponent(MANAGER.token) + '&leaves=1&_=' + Date.now();
+    fetch(u, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){
+      LEAVE.loading = false;
+      if(!res || !res.ok || !res.leavesOk){
+        LEAVE.ok = false; LEAVE.err = 'الإجازات لسه مش متظبطة على السكريبت (محتاجة نسخة جديدة من السكريبت)';
+        renderLeave(); return;
+      }
+      LEAVE.ok = true; LEAVE.err = '';
+      LEAVE.rows = Array.isArray(res.leaves) ? res.leaves : [];
+      LEAVE.ent = Array.isArray(res.ent) ? res.ent : [];
+      renderLeave();
+    }).catch(function(){
+      LEAVE.loading = false; LEAVE.ok = false; LEAVE.err = 'مش عارف يقرا الإجازات (شبكة أو صلاحية)';
+      renderLeave();
+    });
+  }
+  function lvFillReps(){
+    var sel = $('lvRep'); if(!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = lvRepList().map(function(r){ return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+    if(cur) sel.value = cur;
+  }
+  function lvSetDays(){
+    var f = ($('lvFrom')||{}).value || '', t = ($('lvTo')||{}).value || '';
+    if(f && t && t >= f){ var d = lvDaysBetween(f, t); if(d) $('lvDays').value = d; }
+  }
+  function renderLeave(){
+    var box = $('lvRows'); if(!box) return;
+    lvFillReps();
+    if($('lvState')) $('lvState').textContent = LEAVE.loading ? 'بيقرا...' : (LEAVE.err || '');
+    if(!LEAVE.ok){
+      box.innerHTML = '<div class="muted">' + esc(LEAVE.err || 'مفيش بيانات') + '</div>';
+      if($('lvAhead')) $('lvAhead').innerHTML = '<div class="muted">—</div>';
+      return;
+    }
+    var t = todayYmd(), y = String(LEAVE_YEAR), html = '';
+    lvRepList().forEach(function(rep, idx){
+      var ent = lvEntOf(rep), used = 0, ahead = 0;
+      LEAVE.rows.forEach(function(r){
+        if(!r || r.rep !== rep) return;
+        var d = lvDaysOf(r);
+        if(lvYearOf(r) === y) used += d;
+        if(String(r.from||'') > t) ahead += d;
+      });
+      var left = ent - used;
+      html += '<div class="tgtrow' + (rep === VACANT_REP ? ' vac' : '') + '"><div>' +
+        '<div class="n">' + esc(rep === VACANT_REP ? 'وسط البلد' : rep) + (rep === VACANT_REP ? ' <span class="tag">شاغر</span>' : '') + '</div>' +
+        '<div class="m">اتاخد ' + used + ' يوم · الباقي ' + left + (ahead ? ' · محجوز جاي ' + ahead : '') + '</div>' +
+        '<div class="m">الرصيد السنوي <input type="number" min="0" max="60" id="lvEnt' + idx + '" value="' + ent + '" dir="ltr" style="width:70px;display:inline-block;padding:4px 6px;font-size:14px"></div>' +
+        '</div><div class="v">' + left + '<small>يوم</small></div></div>';
+    });
+    box.innerHTML = html;
+    lvRepList().forEach(function(rep, idx){
+      var inp = $('lvEnt' + idx); if(!inp) return;
+      inp.addEventListener('change', function(){
+        var v = lvNum(inp.value);
+        if(!(v > 0) || v > 60){ toast('الرصيد لازم بين 1 و60'); inp.value = lvEntOf(rep); return; }
+        lvPost({ent:[{rep:rep, days:v}]}).then(function(res){
+          if(res && res.ok && res.leavesOk){ toast('الرصيد اتظبط ✓'); lvLoad(true); }
+          else { toast('مش اتحفظ: ' + ((res && res.error) || 'السكريبت رفض')); inp.value = lvEntOf(rep); }
+        }).catch(function(){ toast('مش اتحفظ (شبكة)'); inp.value = lvEntOf(rep); });
+      });
+    });
+    var ab = $('lvAhead');
+    if(ab){
+      var fut = LEAVE.rows.filter(function(r){ return r && String(r.from||'') > t; })
+        .sort(function(a,b){ return String(a.from||'').localeCompare(String(b.from||'')); });
+      ab.innerHTML = fut.length ? fut.map(function(r){
+        var same = String(r.from||'') === String(r.to||'');
+        var lab = same ? ddmmOf(r.from) : (ddmmOf(r.from) + ' → ' + ddmmOf(r.to));
+        return '<div class="item" style="display:block"><div><b>' + esc(r.rep === VACANT_REP ? 'وسط البلد' : r.rep) + '</b> · ' + esc(lab) + ' · ' + lvDaysOf(r) + ' يوم' +
+          (r.reason ? '<div class="muted">' + esc(r.reason) + '</div>' : '') + '</div></div>';
+      }).join('') : '<div class="muted">مفيش إجازات محجوزة جاي.</div>';
+    }
+  }
+  function lvSave(){
+    if(LEAVE.sending) return;
+    if(!LEAVE.ok){ toast('الإجازات لسه مش متظبطة على السكريبت'); return; }
+    var rep = ($('lvRep')||{}).value || '';
+    var from = ($('lvFrom')||{}).value || '';
+    var to = ($('lvTo')||{}).value || '';
+    var days = lvNum(($('lvDays')||{}).value);
+    var why = (($('lvWhy')||{}).value || '').trim();
+    if(!rep){ toast('اختار المندوب'); return; }
+    if(!from || !to){ toast('حدد من وإلى'); return; }
+    if(to < from){ toast('تاريخ النهاية قبل البداية'); return; }
+    if(!(days > 0)) days = lvDaysBetween(from, to);
+    if(!(days > 0)){ toast('عدد الأيام مش صح'); return; }
+    var btn = $('lvSave');
+    LEAVE.sending = true;
+    if(btn){ btn.disabled = true; btn.textContent = 'بيحفظ...'; }
+    lvPost({leaves:[{id:'lv-' + Date.now() + '-' + Math.floor(Math.random()*900+100), rep:rep, from:from, to:to, days:days, reason:why, by:'manager', at:new Date().toISOString()}]})
+      .then(function(res){
+        LEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
+        if(res && res.ok && res.leavesOk){
+          toast('الإجازة اتسجلت ✓');
+          if($('lvWhy')) $('lvWhy').value = '';
+          if($('lvDays')) $('lvDays').value = '';
+          lvLoad(true);
+        } else {
+          toast('مش اتسجلت: ' + ((res && res.error) || 'السكريبت رفض'));
+        }
+      }).catch(function(){
+        LEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
+        toast('مش اتسجلت (شبكة)');
+      });
+  }
+  (function(){
+    var rf = $('lvRefresh'); if(rf) rf.addEventListener('click', function(){ lvLoad(false); });
+    var sv = $('lvSave'); if(sv) sv.addEventListener('click', lvSave);
+    var f = $('lvFrom'); if(f) f.addEventListener('change', lvSetDays);
+    var t = $('lvTo'); if(t) t.addEventListener('change', lvSetDays);
+    if(lvUrl()) setTimeout(function(){ lvLoad(true); }, 700);
+  })();
+
   var MGRDET = {show: null};
   function mgrSetDetails(show){
     MGRDET.show = !!show;
