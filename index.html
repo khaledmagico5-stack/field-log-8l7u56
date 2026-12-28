@@ -214,6 +214,38 @@ ol.steps li{margin-bottom:7px}
 /* --- خطة أي يوم --- */
 .daybar{display:flex;align-items:center;gap:8px;margin-top:10px}
 .daybar .dl{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;color:var(--ink)}
+/* اللوكيشن وبداية اليوم */
+.locline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:700;
+  border-radius:10px;padding:9px 11px;margin:10px 0 4px;line-height:1.5}
+.locline.ok{background:#E7F1EA;color:#1F5B3C;border:1px solid #BFD9C8}
+.locline.wait{background:#EEF2F0;color:#41564A;border:1px solid #D8E2DC}
+.locline.idle{background:#F4F1EA;color:#6B5A32;border:1px solid #E4DCC6}
+.locline.warn{background:#FBF0DF;color:#8A4B12;border:1px solid #EBD3AC}
+.locline.bad{background:#FBE9E4;color:#8C2F1E;border:1px solid #EBC3B8}
+.mini{background:#fff;border:1px solid #C9DCCF;color:var(--mid);font-family:inherit;font-size:11.5px;
+  font-weight:800;border-radius:8px;padding:4px 9px;cursor:pointer}
+.locline.bad .mini{border-color:#C98B78;color:#8C2F1E}
+.locline.warn .mini{border-color:#D8B478;color:#8A4B12}
+.startcard{border:2px solid var(--mid)}
+.startrow2{display:flex;align-items:center;gap:10px}
+.startrow2 .sic{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--mid);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900}
+.startrow2 .stxt{flex:1 1 auto;min-width:0}
+.startrow2 .stxt b{display:block;font-size:16px}
+.startrow2 .stxt .sm{font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:2px}
+.startrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.startrow:last-child{border-bottom:0}
+.startrow .n{font-weight:800;font-size:14px}
+.startrow .m{grid-column:1;font-size:12px;color:var(--ink2)}
+.startrow .v{grid-row:1;grid-column:2;font-size:13px;font-weight:800;color:var(--mid)}
+.startrow.miss .m{color:#8C2F1E;font-weight:700}
+.startrow.miss .v{color:#8C2F1E}
+.locrow{margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.locchip{font-size:11.5px;font-weight:800;border-radius:8px;padding:3px 8px;border:1px solid transparent}
+.locchip.near{background:#E7F1EA;color:#1F5B3C;border-color:#BFD9C8}
+.locchip.far{background:#FBE9E4;color:#8C2F1E;border-color:#EBC3B8}
+.locchip.ref{background:#EDF1F7;color:#2C4A72;border-color:#C9D6E8}
+.locchip.none{background:#F2F2F0;color:#6B6B66;border-color:#E0E0DA}
 </style>
 </head>
 <body>
@@ -235,6 +267,7 @@ ol.steps li{margin-bottom:7px}
 </div>
 <div id="storeWarn" class="hide" style="background:#8C2F1E;color:#fff;font-size:13px;padding:10px 14px;text-align:center">المتصفح ده مش بيحفظ البيانات. الزيارات هتضيع لما تقفل التطبيق. افتحه من أيقونة على الشاشة الرئيسية، ومتفتحوش في وضع التخفي.</div>
 <main>
+  <div id="startCard" class="card startcard hide"></div>
   <div id="gate" class="hide">
     <div class="card" style="border:2px solid var(--mid)">
       <h2>اختار اسمك الأول</h2>
@@ -338,6 +371,8 @@ ol.steps li{margin-bottom:7px}
         <label class="fld" id="noteLabel">ملاحظة (اختياري) — الرسالة أو وعد الدكتور</label>
         <input type="text" id="note" placeholder="مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي">
 
+        <div class="locline" id="locStrip">—</div>
+        <div class="muted" id="refHint" style="margin:-2px 0 8px"></div>
         <button class="primary" id="saveBtn" disabled>احفظ الزيارة</button>
       </div>
     </div>
@@ -446,11 +481,17 @@ ol.steps li{margin-bottom:7px}
             <div class="muted" id="mgrState" style="margin-top:8px">—</div>
           </div>
           <div class="card">
+            <h2>بداية اليوم</h2>
+            <div class="muted" id="mgrStartsNote" style="margin-top:4px">—</div>
+            <div id="mgrStarts" style="margin-top:6px"></div>
+          </div>
+          <div class="card">
             <h2>عدد الزيارات لكل مندوب</h2>
             <div id="mgrCounts" style="margin-top:6px"></div>
           </div>
           <div class="card">
             <h2>الزيارات</h2>
+            <div class="muted" style="margin-top:4px">المرجع = أول زيارة للعميل فيها لوكيشن. لو أول زيارة اتسجلت من مكان غلط، دوس «خُد مرجع» على الزيارة الصح.</div>
             <div id="mgrList" style="margin-top:6px"></div>
           </div>
         </div>
@@ -616,7 +657,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'rep';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1860';
+  var BUILD = '1861';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -648,11 +689,12 @@ ol.steps li{margin-bottom:7px}
       var rep = (s.rep && REPS.indexOf(s.rep)>=0) ? s.rep : '';
       return {rep:rep, code:(typeof s.code==='string'?s.code:''),
               visits:Array.isArray(s.visits)?s.visits:[],
+              starts:Array.isArray(s.starts)?s.starts:[],
               plans:(s.plans&&typeof s.plans==='object')?s.plans:{},
               planDirty:(s.planDirty&&typeof s.planDirty==='object')?s.planDirty:{},
               sales:(s.sales&&typeof s.sales==='object')?s.sales:{},
               sheetSales:(s.sheetSales&&typeof s.sheetSales==='object')?s.sheetSales:{}};
-    }catch(e){ return {rep:'', visits:[], plans:{}, planDirty:{}}; }
+    }catch(e){ return {rep:'', visits:[], starts:[], plans:{}, planDirty:{}}; }
   }
   function save(st){ localStorage.setItem(KEY, JSON.stringify(st)); }
 
@@ -662,7 +704,8 @@ ol.steps li{margin-bottom:7px}
   var PLANSYNC = { on:true };
   var PLAN_KIND = 'خطة اليوم';
   var PLANINTENT = {};
-  function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length; }
+  function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced; }).length +
+    (ST.starts||[]).filter(function(s){ return !s.synced; }).length; }
   // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
   function pendingPlanDay(){
     if(!PLANSYNC.on) return '';
@@ -687,9 +730,11 @@ ol.steps li{margin-bottom:7px}
   // عشان تبان في «متابعة الفريق» من غير ما نغيّر سكريبت المزامنة.
   function noteWithTag(v){
     var n = String(v.note||'');
-    if(!isLateVisit(v)) return n;
-    if(n.indexOf(LATE_TAG) >= 0) return n;
-    return (n ? n + ' ' : '') + LATE_TAG;
+    var add = '';
+    if(isLateVisit(v) && n.indexOf(LATE_TAG) < 0) add += ' ' + LATE_TAG;
+    var lt = locTagOf(v.loc);
+    if(lt && n.indexOf('[[loc:') < 0) add += ' ' + lt;
+    return (n + add).trim();
   }
   function payloadOf(v){
     return { id:v.id, d:v.d, sameDay:(ymdLocal(v.c)===v.d), rep:v.rep, type:v.type,
@@ -702,13 +747,15 @@ ol.steps li{margin-bottom:7px}
     if(!SYNC.url || !SYNC.token){ if(!quiet) setSyncBar('المزامنة لسه مش متظبطة، الزيارات محفوظة على الموبايل'); return; }
     if(syncing){ syncQueued = true; return; }
     var q = ST.visits.filter(function(v){ return !v.synced; });
+    var sq = (ST.starts || []).filter(function(s){ return !s.synced; });
     var pday = pendingPlanDay();
-    if(!q.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
-    if(navigator.onLine === false){ setSyncBar(q.length + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع'); return; }
+    if(!q.length && !sq.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
+    if(navigator.onLine === false){ setSyncBar((q.length + sq.length) + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع'); return; }
     syncing = true;
-    setSyncBar(q.length ? ('بيزامن ' + q.length + ' زيارة...') : 'بيزامن الخطة...');
+    setSyncBar((q.length + sq.length) ? ('بيزامن ' + (q.length + sq.length) + ' زيارة...') : 'بيزامن الخطة...');
     var ids = q.map(function(v){ return v.id; });
-    var body = { token: SYNC.token, rep: ST.rep, visits: q.map(payloadOf) };
+    var sids = sq.map(function(s){ return s.id; });
+    var body = { token: SYNC.token, rep: ST.rep, visits: q.map(payloadOf).concat(sq.map(startPayloadOf)) };
     if(pday){
       body.plans = (ST.plans[pday]||[]).map(function(e){ return planPayloadOf(e, ST.rep); });
       body.planClear = pday;
@@ -723,6 +770,7 @@ ol.steps li{margin-bottom:7px}
         if(res && res.ok){
           if(res.rep) applyServerRep(res.rep);
           ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0) v.synced = true; });
+          (ST.starts||[]).forEach(function(s){ if(sids.indexOf(s.id)>=0) s.synced = true; });
           if(pday && res && res.plansOk){
             (ST.plans[pday]||[]).forEach(function(e){ e.synced = true; });
             ST.planDirty = ST.planDirty || {};
@@ -735,14 +783,15 @@ ol.steps li{margin-bottom:7px}
           }
           save(ST);
           if(pendingPlanDay()) setTimeout(function(){ syncNow(true); }, 80);
-          setSyncBar(ids.length ? ('اتزامن ' + ids.length + ' زيارة ✓') : 'الخطة اتزامنت ✓', true);
+          setSyncBar(ids.length ? ('اتزامن ' + ids.length + ' زيارة ✓')
+            : (sids.length ? 'بداية اليوم اتسجلت ✓' : 'الخطة اتزامنت ✓'), true);
           setTimeout(function(){ if(pendingCount()===0) setSyncBar(''); }, 2500);
         } else {
           setSyncBar('السيرفر رفض: ' + ((res && res.error) || 'خطأ') + ' — الزيارات محفوظة وهنحاول تاني');
         }
       })
       .catch(function(){
-        setSyncBar(q.length + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع');
+        setSyncBar((q.length + sq.length) + ' زيارة مستنية نت — هتتبعت لوحدها أول ما الشبكة ترجع');
       })
       .then(function(){
         syncing = false; renderLog(); renderSyncBtn();
@@ -760,6 +809,327 @@ ol.steps li{margin-bottom:7px}
   // المندوب يقدر يسجل زيارة يوم سابق (7 أيام بس) لو نسي. أي زيارة مش في يومها بتتعلم «متأخر»
   // وبتتعلم في الشيت كمان، والمدير بيشوفها في متابعة الفريق.
   var LATE_TAG = '[[متأخر]]';
+  var START_KIND = 'بداية اليوم';
+
+  // ---------- اللوكيشن (GPS) ----------
+  // الفكرة: كل زيارة بتسجل مكانها في «الملاحظة» بعلامة مقروءة للسكريبت:
+  //   [[loc:lat,lon,acc]]  — نفس أسلوب علامة [[متأخر]] اللي شغالة في الشيت من نسخة 1859.
+  // أول زيارة للعميل فيها مكان بتبقى مرجع العميل، والزيارات اللي بعدها بتتقاس عليه.
+  var LOCTAG_RE = /\[\[loc:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d+))?\]\]/;
+  var LOC = {state:'idle', lat:null, lon:null, acc:null, at:0, busy:false, listeners:[]};
+
+  function locSupported(){
+    try{ return !!(navigator.geolocation && navigator.geolocation.getCurrentPosition); }catch(e){ return false; }
+  }
+  function locTagOf(loc){
+    if(!loc || typeof loc.lat !== 'number' || typeof loc.lon !== 'number') return '';
+    var acc = (loc.acc != null && isFinite(loc.acc)) ? Math.round(loc.acc) : '';
+    return '[[loc:' + loc.lat.toFixed(6) + ',' + loc.lon.toFixed(6) + (acc !== '' ? ',' + acc : '') + ']]';
+  }
+  function locOfRow(note){
+    var m = String(note || '').match(LOCTAG_RE);
+    if(!m) return null;
+    return {lat: parseFloat(m[1]), lon: parseFloat(m[2]), acc: (m[3] !== undefined ? parseInt(m[3], 10) : null)};
+  }
+  function locStripTags(txt){
+    return String(txt || '').replace(LOCTAG_RE, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function locNotify(){ (LOC.listeners || []).forEach(function(f){ try{ f(); }catch(e){} }); }
+  function locWatch(f){ if(LOC.listeners.indexOf(f) < 0) LOC.listeners.push(f); }
+  function locFresh(){ return LOC.state === 'ok' && LOC.lat != null && (Date.now() - (LOC.at || 0)) < 90000; }
+  function locCurrent(){
+    if(LOC.state === 'ok' && LOC.lat != null) return {lat: LOC.lat, lon: LOC.lon, acc: LOC.acc};
+    return null;
+  }
+  // طلب واحد للمكان. لو الإذن مرفوض أو الجهاز مش لاقي مكان، بنبلّغ ومبنلفّش في لوب.
+  function locRequest(opts){
+    opts = opts || {};
+    var cb = opts.cb || function(){};
+    if(!locSupported()){ LOC.state = 'unsupported'; locNotify(); cb(null); return; }
+    if(LOC.busy){ (LOC.queue = LOC.queue || []).push(cb); return; }
+    if(LOC.state === 'denied' && !opts.force){ cb(null); return; }
+    LOC.busy = true; LOC.state = 'waiting'; locNotify();
+    var done = false;
+    function finish(loc, errState){
+      if(done) return; done = true; LOC.busy = false;
+      if(loc){ LOC.state = 'ok'; LOC.lat = loc.lat; LOC.lon = loc.lon; LOC.acc = loc.acc; LOC.at = Date.now(); }
+      else { LOC.state = errState || 'unavailable'; }
+      locNotify();
+      cb(loc || null);
+      var q = LOC.queue || []; LOC.queue = [];
+      q.forEach(function(f){ try{ f(loc || null); }catch(e){} });
+    }
+    var ms = opts.timeout || 12000;
+    var guard = setTimeout(function(){ finish(null, 'timeout'); }, ms + 500);
+    try{
+      navigator.geolocation.getCurrentPosition(function(p){
+        clearTimeout(guard);
+        finish({lat: p.coords.latitude, lon: p.coords.longitude,
+                acc: (isFinite(p.coords.accuracy) ? p.coords.accuracy : null)}, null);
+      }, function(e){
+        clearTimeout(guard);
+        var st = (e && e.code === 1) ? 'denied' : (e && e.code === 2 ? 'unavailable' : 'timeout');
+        finish(null, st);
+      }, {enableHighAccuracy: true, timeout: ms, maximumAge: 60000});
+    }catch(e){ clearTimeout(guard); finish(null, 'unavailable'); }
+  }
+  // من غير ما نسأل: لو المتصفح فاكر إن الإذن مرفوض، بنقولها من الأول بدل ما نزن على المندوب.
+  function locProbe(){
+    try{
+      if(navigator.permissions && navigator.permissions.query){
+        navigator.permissions.query({name: 'geolocation'}).then(function(s){
+          if(s.state === 'denied'){ LOC.state = 'denied'; locNotify(); }
+          else if(s.state === 'granted' && LOC.state === 'idle'){ locRequest({timeout: 10000}); }
+        }, function(){});
+      }
+    }catch(e){}
+  }
+  function locStateText(){
+    var acc = (LOC.acc != null && isFinite(LOC.acc)) ? Math.round(LOC.acc) : null;
+    switch(LOC.state){
+      case 'ok':
+        return {cls: 'ok', txt: 'اللوكيشن شغال · دقة ±' + (acc == null ? '?' : acc) + 'م' +
+          (acc != null && acc > 150 ? ' (دقة ضعيفة)' : '') + ' — المكان هيتسجل مع الزيارة'};
+      case 'waiting': return {cls: 'wait', txt: 'بندور على المكان...'};
+      case 'denied': return {cls: 'bad', txt: 'اللوكيشن مرفوض على المتصفح — الزيارة هتتسجل من غير مكان'};
+      case 'unsupported': return {cls: 'bad', txt: 'المتصفح ده مش بيدعم اللوكيشن — الزيارة هتتسجل من غير مكان'};
+      case 'unavailable': return {cls: 'warn', txt: 'المكان مش متاح دلوقتي — الزيارة هتتسجل من غير مكان'};
+      case 'timeout': return {cls: 'warn', txt: 'المكان اتأخر — الزيارة هتتسجل من غير مكان'};
+      default: return {cls: 'idle', txt: 'اللوكيشن هيتسجل مع الزيارة (هنطلب الإذن أول مرة)'};
+    }
+  }
+  function renderLoc(){
+    var lt = locStateText(), s = $('locStrip');
+    var retry = (LOC.state === 'denied' || LOC.state === 'unavailable' || LOC.state === 'timeout');
+    if(s){
+      s.className = 'locline ' + lt.cls;
+      s.innerHTML = '<span>' + lt.txt + '</span>' +
+        (retry ? ' <button type="button" class="mini" id="locRetry">جرّب تاني</button>' : '');
+      var r = $('locRetry');
+      if(r) r.onclick = function(){ locRequest({force: true}); };
+    }
+    var sl = $('startLocLine');
+    if(sl){ sl.className = 'locline ' + lt.cls; sl.innerHTML = '<span>' + lt.txt + '</span>'; }
+    renderRefHint();
+  }
+  // «مرجع العميل» من سجل المندوب نفسه (كل عميل تابع لمندوب واحد).
+  function refHintFor(name){
+    var k = normName(name);
+    if(!k) return '';
+    var mine = (ST.visits || []).filter(function(v){ return normName(v.name) === k && v.loc; });
+    if(!mine.length) return (LOC.state === 'ok')
+      ? 'أول زيارة للعميل ده من عندك — المكان اللي انت فيه هيتسجل مرجع للعميل.'
+      : 'أول زيارة للعميل ده من عندك — من غير لوكيشن مفيش مرجع هيتسجل، والزيارة بتتحفظ عادي.';
+    mine.sort(function(a, b){ return String((a.d || '') + (a.c || '')).localeCompare(String((b.d || '') + (b.c || ''))); });
+    var f = mine[0];
+    return 'مرجع العميل متسجل من زيارة يوم ' + ddmmOf(f.d) + ' — بنقيس عليها.';
+  }
+  function renderRefHint(){
+    var el2 = $('refHint');
+    if(!el2) return;
+    el2.textContent = sel ? refHintFor(sel.rec.n) : '';
+  }
+  function haversine(a1, o1, a2, o2){
+    var R = 6371000, rad = Math.PI / 180;
+    var dA = (a2 - a1) * rad, dO = (o2 - o1) * rad;
+    var h = Math.sin(dA / 2) * Math.sin(dA / 2) +
+            Math.cos(a1 * rad) * Math.cos(a2 * rad) * Math.sin(dO / 2) * Math.sin(dO / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function distText(m){
+    if(m == null) return '—';
+    if(m < 950) return Math.round(m / 10) * 10 + 'م';
+    return (Math.round(m / 100) / 10) + 'كم';
+  }
+  function durText(ms){
+    var m = Math.max(0, Math.round((ms || 0) / 60000));
+    if(m < 1) return 'دلوقتي';
+    if(m < 60) return 'من ' + m + ' دقيقة';
+    var h = Math.floor(m / 60), r = m % 60;
+    return 'من ' + h + ' ساعة' + (r ? ' و' + r + ' دقيقة' : '');
+  }
+  function minutesSince(dstr, hhmm){
+    var p = String(dstr || '').split('-'), t = String(hhmm || '').split(':');
+    if(p.length !== 3 || t.length < 2) return null;
+    var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10), parseInt(t[0], 10), parseInt(t[1], 10));
+    if(isNaN(dt.getTime())) return null;
+    return Math.max(0, Math.round((Date.now() - dt.getTime()) / 60000));
+  }
+
+  // ---------- بداية اليوم (START) ----------
+  // بداية اليوم بتتسجل كسطر في نفس مسار الزيارات بنوع «بداية اليوم»،
+  // عشان تتبعت لنفس السكريبت وتظهر للمدير من غير ما نغيّر السكريبت.
+  function todayStarts(){ return (ST.starts || []).filter(function(s){ return s.d === todayYmd(); }); }
+  function dayStart(day){
+    var a = (ST.starts || []).filter(function(s){ return s.d === day; });
+    a.sort(function(x, y){ return String(x.c || '').localeCompare(String(y.c || '')); });
+    return a[0] || null;
+  }
+  function startPayloadOf(s){
+    return payloadOf({id: s.id, d: s.d, c: s.c, rep: ST.rep, type: 'start', name: START_KIND, kind: START_KIND,
+      prod: [], req: 'none', next: '', appt: 0, note: '', feedback: '', docs: '', area: '', spec: '', loc: s.loc});
+  }
+  function doStart(){
+    if(!ST.rep){ renderGate(); toast('اختار اسمك الأول'); return; }
+    var pressed = new Date().toISOString();
+    var st = dayStart(todayYmd());
+    var btn = $('startBtn') || $('startAgain');
+    if(btn){ btn.disabled = true; btn.textContent = 'بنسجل...'; }
+    function write(loc){
+      ST.starts = ST.starts || [];
+      ST.starts.push({id: 's' + Date.now() + Math.floor(Math.random() * 1000), d: todayYmd(), c: pressed,
+                      rep: ST.rep, loc: loc || null, synced: false, restart: !!st});
+      save(ST);
+      renderStart(); renderSyncBtn(); syncNow(true);
+      toast((st ? 'اتسجلت إعادة بدء ' : 'بدأ اليوم ✓ ') + hhmmOf(pressed) + (loc ? ' · المكان اتسجل' : ' · من غير مكان'));
+    }
+    if(locFresh()){ write(locCurrent()); return; }
+    if(LOC.state === 'denied' || LOC.state === 'unsupported'){ write(null); return; }
+    locRequest({timeout: 8000, cb: function(loc){ write(loc); }});
+  }
+  function renderStart(){
+    var card = $('startCard');
+    if(!card) return;
+    if(ROLE === 'manager' || !ST.rep){ card.classList.add('hide'); return; }
+    card.classList.remove('hide');
+    var st = dayStart(todayYmd());
+    var h = '';
+    if(st){
+      var loc = st.loc || locOfRow(st.note);
+      var acc = (loc && loc.acc != null) ? Math.round(loc.acc) : null;
+      var when = Date.parse(st.c || '');
+      h += '<div class="startrow2">' +
+             '<div class="sic">✓</div>' +
+             '<div class="stxt"><b>بدأت النهاردة ' + hhmmOf(st.c) + '</b>' +
+               '<div class="sm">' + (loc ? ('المكان اتسجل · دقة ±' + (acc == null ? '?' : acc) + 'م') : 'من غير مكان') +
+               (isNaN(when) ? '' : ' · ' + durText(Date.now() - when)) + '</div></div>' +
+             '<button type="button" class="ghost sm" id="startAgain">إعادة بدء</button>' +
+           '</div>' +
+           '<div class="muted hide" id="startConfirm" style="margin-top:8px">' +
+             'هيتسجل وقت ومكان تاني، والأول هيفضل محفوظ. متأكد؟ ' +
+             '<button type="button" class="chip sm" id="startYes">أيوه</button>' +
+             '<button type="button" class="chip sm" id="startNo">لأ</button>' +
+           '</div>' +
+           '<div class="locline" id="startLocLine">—</div>';
+    } else {
+      h += '<div class="startrow2">' +
+             '<div class="sic">▶</div>' +
+             '<div class="stxt"><b>ابدأ يومك</b><div class="sm">اضغط START والوقت والمكان هيتسجلو للمدير</div></div>' +
+           '</div>' +
+           '<button type="button" class="primary" id="startBtn" style="margin-top:10px">START · ابدأ يومك</button>' +
+           '<div class="locline" id="startLocLine">—</div>';
+    }
+    card.innerHTML = h;
+    var b = $('startBtn'); if(b) b.onclick = doStart;
+    var ag = $('startAgain');
+    if(ag) ag.onclick = function(){
+      var c = $('startConfirm'); if(c) c.classList.remove('hide');
+      ag.disabled = true;
+    };
+    var sy = $('startYes'); if(sy) sy.onclick = doStart;
+    var sn = $('startNo');
+    if(sn) sn.onclick = function(){
+      var c = $('startConfirm'); if(c) c.classList.add('hide');
+      var ag2 = $('startAgain'); if(ag2) ag2.disabled = false;
+    };
+    renderLoc();
+  }
+
+  // ---------- متابعة الفريق: المراجع والمسافات وبداية اليوم ----------
+  var REFS = {};
+  var REFS_KEY = 'copad_refs_v1';
+  function refOverrides(){
+    try{ var o = JSON.parse(localStorage.getItem(REFS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; }
+  }
+  function refSet(key, val){
+    var o = refOverrides();
+    if(val) o[key] = val; else delete o[key];
+    try{ localStorage.setItem(REFS_KEY, JSON.stringify(o)); }catch(e){}
+    REFS = buildRefs((TEAMALL.rows || []).concat(TEAM.rows || []));
+    renderTeam();
+  }
+  // مرجع العميل = أول زيارة للعميل فيها لوكيشن، إلا لو المدير حدد زيارة تانية بنفسه.
+  function buildRefs(rows){
+    var by = {};
+    (rows || []).forEach(function(r){
+      var kd = String(r.kind || '');
+      if(kd === PLAN_KIND || kd === START_KIND) return;
+      var loc = locOfRow(r.note); if(!loc) return;
+      var k = normName(r.name); if(!k) return;
+      var ord = String(r.d || '') + ' ' + String(r.at || '');
+      if(!by[k] || ord < by[k].ord){
+        by[k] = {ord: ord, lat: loc.lat, lon: loc.lon, acc: loc.acc, d: r.d, at: r.at, rep: r.rep};
+      }
+    });
+    var ov = refOverrides();
+    Object.keys(ov).forEach(function(k){
+      var o = ov[k];
+      if(!o || typeof o.lat !== 'number') return;
+      by[k] = {ord: o.ord || '', lat: o.lat, lon: o.lon, acc: o.acc, d: o.d, at: o.at, rep: o.rep, custom: true};
+    });
+    return by;
+  }
+  function refBtnHTML(r, loc, acc){
+    return '<button type="button" class="mini refbtn" data-refname="' + esc(r.name) + '"' +
+      ' data-lat="' + loc.lat + '" data-lon="' + loc.lon + '" data-acc="' + (acc == null ? '' : acc) + '"' +
+      ' data-d="' + esc(r.d || '') + '" data-at="' + esc(r.at || '') + '" data-rep="' + esc(r.rep || '') + '">خُد مرجع</button>';
+  }
+  function locChipHTML(r){
+    var loc = locOfRow(r.note);
+    var k = normName(r.name);
+    var ref = REFS[k] || null;
+    var ord = String(r.d || '') + ' ' + String(r.at || '');
+    if(!loc) return '<span class="locchip none">مفيش لوكيشن</span>';
+    var acc = (loc.acc != null ? Math.round(loc.acc) : null);
+    var accTxt = (acc != null ? ' · ±' + acc + 'م' : '');
+    var weak = (acc != null && acc > 150);
+    if(!ref) return '<span class="locchip ref">لوكيشن' + accTxt + '</span>';
+    if(ord === ref.ord){
+      return '<span class="locchip ref">' + (ref.custom ? 'المرجع المخصص' : 'مرجع العميل') + accTxt + '</span>' +
+        (ref.custom ? '<button type="button" class="mini refclr" data-refname="' + esc(r.name) + '">امسح المرجع</button>' : '');
+    }
+    var m = haversine(loc.lat, loc.lon, ref.lat, ref.lon);
+    var near = m <= 200;
+    var h = '<span class="locchip ' + (near ? 'near' : 'far') + '">' +
+      (near ? 'قريب' : 'بعيد') + ' · ' + (weak ? '≈' : '') + distText(m) + accTxt +
+      (weak ? ' · دقة ضعيفة' : '') + '</span>';
+    h += refBtnHTML(r, loc, acc);
+    if(ref.custom) h += '<button type="button" class="mini refclr" data-refname="' + esc(r.name) + '">امسح المرجع</button>';
+    return h;
+  }
+  function renderStarts(){
+    var box = $('mgrStarts'); if(!box) return;
+    var day = todayYmd();
+    var byRep = {};
+    (TEAM.rows || []).forEach(function(r){
+      if(String(r.kind || '') !== START_KIND) return;
+      if(normDay(r.d) !== day) return;
+      var k = r.rep || '—';
+      if(!byRep[k] || String(r.at || '') < String(byRep[k].at || '')) byRep[k] = r;
+    });
+    var h = '';
+    var started = 0;
+    REPS.forEach(function(rep){
+      var s = byRep[rep];
+      if(!s){
+        h += '<div class="startrow miss"><div class="n">' + esc(rep) + '</div>' +
+             '<div class="m">لسه مبدأش</div><div class="v">—</div></div>';
+        return;
+      }
+      started++;
+      var loc = locOfRow(s.note);
+      var acc = (loc && loc.acc != null) ? Math.round(loc.acc) : null;
+      var mins = minutesSince(s.d, s.at);
+      h += '<div class="startrow ok"><div class="n">' + esc(rep) + '</div>' +
+           '<div class="m">' + (loc ? ('📍 دقة ±' + (acc == null ? '?' : acc) + 'م') : 'من غير مكان') +
+           (mins == null ? '' : ' · ' + durText(mins * 60000)) + '</div>' +
+           '<div class="v">' + esc(s.at || '—') + '</div></div>';
+    });
+    box.innerHTML = h;
+    var n = $('mgrStartsNote');
+    if(n) n.textContent = started + ' من ' + REPS.length + ' بدأوا النهاردة ' + ddmmOf(day) + ' · بداية اليوم بتتسجل من صفحة المندوب.';
+  }
+
   var LATE_DAYS = 6;          // النهاردة + 6 أيام = 7 أيام
   var vdate = '';
   var WD = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
@@ -1363,6 +1733,8 @@ ol.steps li{margin-bottom:7px}
     visitTypeUI(type);
     renderQuick();
     $('formWrap').classList.remove('hide');
+    if(!locFresh() && LOC.state !== 'denied' && LOC.state !== 'unsupported') locRequest({timeout: 12000});
+    renderLoc();
     updateVisitDateHint();
     $('saveBtn').disabled = false;
     var ph = $('pickHint'); if(ph) ph.classList.add('hide');
@@ -1379,7 +1751,7 @@ ol.steps li{margin-bottom:7px}
     visitTypeUI('');
     var ph2 = $('pickHint'); if(ph2) ph2.classList.remove('hide');
     renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderPlan();
-    renderVisitDate();
+    renderVisitDate(); renderLoc();
   }
 
   // ---------- حفظ الزيارة: قفل الزرار + تأكيد واضح + تحذير التكرار ----------
@@ -1395,9 +1767,10 @@ ol.steps li{margin-bottom:7px}
     var w = $('savedBanner'); if(!w) return;
     var n = $('savedName'), sub = $('savedSub'), cnt = countOn(v.d);
     if(n) n.textContent = v.name;
-    if(sub) sub.textContent = isLateVisit(v)
+    var locNote = v.loc ? (' · المكان اتسجل' + (v.loc.acc != null ? ' ±' + Math.round(v.loc.acc) + 'م' : '')) : ' · من غير لوكيشن';
+    if(sub) sub.textContent = (isLateVisit(v)
       ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة · ' + cnt + ' زيارة في اليوم ده')
-      : ('اتسجلت النهاردة · ' + cnt + ' زيارة النهاردة');
+      : ('اتسجلت النهاردة · ' + cnt + ' زيارة النهاردة')) + locNote;
     w.classList.remove('hide');
   }
   function hideSavedBanner(){ var w = $('savedBanner'); if(w) w.classList.add('hide'); }
@@ -1465,6 +1838,7 @@ ol.steps li{margin-bottom:7px}
       docs: (isAccVisit() ? (($('docs')||{}).value||'').trim() : ''),
       spec: (sel.type==='d' ? sel.rec.s : ''),
       area: (sel.type==='d' ? (sel.rec.br || sel.rec.a || '') : (sel.type==='a' ? (sel.rec.b || '') : '')),
+      loc: (LOC.state === 'ok' && LOC.lat != null) ? {lat: LOC.lat, lon: LOC.lon, acc: LOC.acc} : null,
       synced: false
     };
     var dayPlan = planFor(v.d);
@@ -1474,7 +1848,8 @@ ol.steps li{margin-bottom:7px}
     savingVisit = false;
     var cnt = countToday();
     showSavedBanner(v);
-    toast(isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة') : ('اتحفظت ✓ ' + cnt + ' زيارة النهاردة'));
+    toast(isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة')
+      : ('اتحفظت ✓ ' + cnt + ' زيارة النهاردة') + (v.loc ? '' : ' · من غير لوكيشن'));
     resetForm(); renderHeader(); renderMonth(); renderLog(); renderSyncBtn(); renderPlan();
     setSaving(false);
     syncNow(true);
@@ -1656,7 +2031,7 @@ ol.steps li{margin-bottom:7px}
     var box=$('repChips'); box.innerHTML='';
     REPS.forEach(function(r){
       box.appendChild(chipBtn(r, ST.rep===r, function(){
-        ST.rep=r; save(ST); renderRepChips(); renderHeader(); renderMonth(); renderMyList(); renderList(); renderPlan();
+        ST.rep=r; save(ST); renderRepChips(); renderHeader(); renderMonth(); renderMyList(); renderList(); renderPlan(); renderStart();
         toast('تمام يا ' + r.split(' ')[0]);
       }, true));
     });
@@ -1937,11 +2312,11 @@ ol.steps li{margin-bottom:7px}
   }
   function teamVisits(rows){
     if(!Array.isArray(rows)) return [];
-    return rows.filter(function(r){ return (r.kind || '') !== PLAN_KIND; });
+    return rows.filter(function(r){ var k = String(r.kind || ''); return k !== PLAN_KIND && k !== START_KIND; });
   }
   // الزيارة المتأخرة بتيجي من الشيت بعلامة في الملاحظة (المندوب سجلها بعد يومها).
   function lateOf(r){ return !!(r && String(r.note||'').indexOf(LATE_TAG) >= 0); }
-  function cleanNote(r){ return String((r && r.note) || '').split(LATE_TAG).join('').trim(); }
+  function cleanNote(r){ return locStripTags(String((r && r.note) || '').split(LATE_TAG).join('')); }
   var MLIST = {key:'', q:''};
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function mgrListKeys(){
@@ -2306,7 +2681,7 @@ ol.steps li{margin-bottom:7px}
     var plans = rows.filter(function(r){ return (r.kind || '') === PLAN_KIND; });
     if(!plans.length){ card.classList.add('hide'); return; }
     card.classList.remove('hide');
-    var visits = rows.filter(function(r){ return (r.kind || '') !== PLAN_KIND; });
+    var visits = rows.filter(function(r){ var k = String(r.kind || ''); return k !== PLAN_KIND && k !== START_KIND; });
     var by = {};
     plans.forEach(function(r){
       var k = (r.rep || '—') + '|' + (r.d || '');
@@ -2545,6 +2920,8 @@ ol.steps li{margin-bottom:7px}
     if(setup) setup.classList.toggle('hide', !!MANAGER.url);
     var box = $('mgrCounts'), list = $('mgrList'), st = $('mgrState');
     var rows = teamVisits(TEAM.rows || []);
+    REFS = buildRefs((TEAMALL.rows || []).concat(TEAM.rows || []));
+    teamLoadAll();
     var by = teamCounts(rows);
     var html = '';
     var reps = REPS.slice();
@@ -2571,6 +2948,7 @@ ol.steps li{margin-bottom:7px}
           (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
           '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
           (r.docs ? '<div class="fbline"><div class="fbtext"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(r.docs) + '</div></div>' : '') +
+          '<div class="locrow">' + locChipHTML(r) + '</div>' +
           (lateOf(r) ? '<div class="lateLine">متأخر <span class="lbadge">اتسجلت بعد يوم الزيارة</span></div>' : '') +
           (cleanNote(r) ? '<div class="fbline"><div class="fbtext"><span class="ilab">ملاحظة</span>' + esc(cleanNote(r)) + '</div></div>' : '') +
           (r.fb ? '<div class="fbline"><div class="fbtext"><span class="ilab">فيدباك الصيدلية</span>' + esc(r.fb) + '</div></div>' : '') + '</div>' +
@@ -2580,6 +2958,7 @@ ol.steps li{margin-bottom:7px}
     var lateN = rows.filter(lateOf).length;
     if(st) st.textContent = (TEAM.msg || (rows.length + ' زيارة في الفترة دي' + (lateN ? ' · منهم ' + lateN + ' متأخر' : ''))) + ' · نسخة ' + BUILD;
     renderTopBox();
+    renderStarts();
     renderPlanVsActual(TEAM.rows || []);
     renderMgrLists();
   }
@@ -2644,6 +3023,20 @@ ol.steps li{margin-bottom:7px}
   }
   var TEAM = {rows: [], rep: '', msg: '', err: '', rg: null, loading: false, dayDone: {}, dayRows: {},
               note: '', switched: false};
+  var TEAMALL = {rows: null, loading: false};
+  // كل السطور مرة واحدة عشان نعرف مرجع كل عميل من أول زيارة ليه، مش بس الفترة المعروضة.
+  function teamLoadAll(){
+    if(TEAMALL.rows || TEAMALL.loading || !MANAGER.url) return;
+    TEAMALL.loading = true;
+    var u = MANAGER.url + '?token=' + encodeURIComponent(MANAGER.token) + '&_=' + Date.now();
+    fetch(u, {cache: 'no-store'}).then(function(r){ return r.json(); }).then(function(res){
+      if(res && res.ok && Array.isArray(res.rows)){
+        TEAMALL.rows = res.rows;
+        REFS = buildRefs(res.rows.concat(TEAM.rows || []));
+        renderTeam();
+      }
+    }).catch(function(){}).then(function(){ TEAMALL.loading = false; });
+  }
 
   var curTab = 'new';
   function switchTab(t){
@@ -2748,6 +3141,7 @@ ol.steps li{margin-bottom:7px}
   vdate = todayYmd();
   renderKinds(); renderProds(); renderReqs(); renderNext(); renderAppt(); renderList(); renderVisitDate();
   renderHeader(); renderRepChips(); renderVacant(); renderGate(); renderMonth(); renderTarget(); renderTargetOnly(); renderLog(); renderMyList(); renderSyncBtn();
+  renderStart(); locWatch(renderLoc); locWatch(renderStart); locProbe();
   if(SYNC.url) syncNow(true);
 
   if(ROLE !== 'manager') document.body.classList.add('rep');
@@ -2779,7 +3173,23 @@ ol.steps li{margin-bottom:7px}
     if(mt && !mt.value){ var n2 = new Date(); mt.value = n2.getFullYear() + '-' + String(n2.getMonth()+1).padStart(2,'0') + '-' + String(n2.getDate()).padStart(2,'0'); }
     renderTeamChips(); renderTeam(); renderMgrLists(); teamLoad(true);
     $('mgrListQ').addEventListener('input', function(){ MLIST.q = this.value || ''; renderMgrLists(); });
-    $('mgrRefresh').addEventListener('click', function(){ teamLoad(false); });
+    $('mgrRefresh').addEventListener('click', function(){ TEAMALL.rows = null; teamLoad(false); });
+    var ml = $('mgrList');
+    if(ml) ml.addEventListener('click', function(e){
+      var t = e.target; if(!t || !t.getAttribute) return;
+      var nm = t.getAttribute('data-refname'); if(!nm) return;
+      var k = normName(nm);
+      if(t.className.indexOf('refclr') >= 0){ refSet(k, null); toast('رجعنا لمرجع أول زيارة'); return; }
+      if(t.className.indexOf('refbtn') < 0) return;
+      var lat = parseFloat(t.getAttribute('data-lat')), lon = parseFloat(t.getAttribute('data-lon'));
+      if(!isFinite(lat) || !isFinite(lon)) return;
+      var ac = t.getAttribute('data-acc');
+      refSet(k, {lat: lat, lon: lon, acc: (ac === '' ? null : parseFloat(ac)),
+                 d: t.getAttribute('data-d') || '', at: t.getAttribute('data-at') || '',
+                 rep: t.getAttribute('data-rep') || '',
+                 ord: String(t.getAttribute('data-d') || '') + ' ' + String(t.getAttribute('data-at') || '')});
+      toast('بقى مرجع «' + nm + '» من الزيارة دي (محفوظ على الجهاز ده)');
+    });
     var msR = $('msRefresh'), msP = $('msPrev'), msN = $('msNext');
     if(msR) msR.addEventListener('click', function(){ MSALE.data = {}; msaleLoad(); });
     if(msP) msP.addEventListener('click', function(){ msaleShift(-1); });
