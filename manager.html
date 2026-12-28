@@ -473,7 +473,6 @@ ol.steps li{margin-bottom:7px}
         <button type="button" data-sec="plan">بلان</button>
         <button type="button" data-sec="target">تارجت</button>
         <button type="button" data-sec="sale">بيع</button>
-        <button type="button" data-sec="leave">إجازات</button>
       </div>
       <div id="mgrPanels">
 
@@ -706,7 +705,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1868';
+  var BUILD = '1869';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -3042,7 +3041,7 @@ ol.steps li{margin-bottom:7px}
   }
   var MSEC = {key: 'visits'};
   function mgrSetSec(k){
-    var keys = ['visits', 'lists', 'plan', 'target', 'sale', 'leave'];
+    var keys = ['visits', 'lists', 'plan', 'target', 'sale'];
     if(keys.indexOf(k) < 0) k = 'visits';
     MSEC.key = k;
     keys.forEach(function(x){
