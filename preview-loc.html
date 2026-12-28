@@ -222,8 +222,10 @@ ol.steps li{margin-bottom:7px}
 .locline.idle{background:#F4F1EA;color:#6B5A32;border:1px solid #E4DCC6}
 .locline.warn{background:#FBF0DF;color:#8A4B12;border:1px solid #EBD3AC}
 .locline.bad{background:#FBE9E4;color:#8C2F1E;border:1px solid #EBC3B8}
-.mini{background:var(--lite);border:1px solid #C9DCCF;color:var(--mid);font-family:inherit;font-size:11.5px;
+.mini{background:#fff;border:1px solid #C9DCCF;color:var(--mid);font-family:inherit;font-size:11.5px;
   font-weight:800;border-radius:8px;padding:4px 9px;cursor:pointer}
+.locline.bad .mini{border-color:#C98B78;color:#8C2F1E}
+.locline.warn .mini{border-color:#D8B478;color:#8A4B12}
 .startcard{border:2px solid var(--mid)}
 .startrow2{display:flex;align-items:center;gap:10px}
 .startrow2 .sic{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--mid);color:#fff;
@@ -915,7 +917,9 @@ ol.steps li{margin-bottom:7px}
     var k = normName(name);
     if(!k) return '';
     var mine = (ST.visits || []).filter(function(v){ return normName(v.name) === k && v.loc; });
-    if(!mine.length) return 'أول زيارة للعميل ده من عندك — المكان اللي انت فيه هيتسجل مرجع للعميل.';
+    if(!mine.length) return (LOC.state === 'ok')
+      ? 'أول زيارة للعميل ده من عندك — المكان اللي انت فيه هيتسجل مرجع للعميل.'
+      : 'أول زيارة للعميل ده من عندك — من غير لوكيشن مفيش مرجع هيتسجل، والزيارة بتتحفظ عادي.';
     mine.sort(function(a, b){ return String((a.d || '') + (a.c || '')).localeCompare(String((b.d || '') + (b.c || ''))); });
     var f = mine[0];
     return 'مرجع العميل متسجل من زيارة يوم ' + ddmmOf(f.d) + ' — بنقيس عليها.';
