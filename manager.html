@@ -903,10 +903,10 @@ ol.steps li{margin-bottom:7px}
         return {cls: 'ok', txt: 'اللوكيشن شغال · دقة ±' + (acc == null ? '?' : acc) + 'م' +
           (acc != null && acc > 150 ? ' (دقة ضعيفة)' : '') + ' — المكان هيتسجل مع الزيارة'};
       case 'waiting': return {cls: 'wait', txt: 'بندور على المكان...'};
-      case 'denied': return {cls: 'bad', txt: 'اللوكيشن مرفوض على المتصفح — الزيارة هتتسجل من غير مكان'};
-      case 'unsupported': return {cls: 'bad', txt: 'المتصفح ده مش بيدعم اللوكيشن — الزيارة هتتسجل من غير مكان'};
-      case 'unavailable': return {cls: 'warn', txt: 'المكان مش متاح دلوقتي — الزيارة هتتسجل من غير مكان'};
-      case 'timeout': return {cls: 'warn', txt: 'المكان اتأخر — الزيارة هتتسجل من غير مكان'};
+      case 'denied': return {cls: 'bad', txt: 'اللوكيشن مقفول على المتصفح'};
+      case 'unsupported': return {cls: 'bad', txt: 'المتصفح ده مش بيدعم اللوكيشن'};
+      case 'unavailable': return {cls: 'warn', txt: 'المكان مش متاح دلوقتي'};
+      case 'timeout': return {cls: 'warn', txt: 'المكان اتأخر'};
       default: return {cls: 'idle', txt: 'اللوكيشن هيتسجل مع الزيارة (هنطلب الإذن أول مرة)'};
     }
   }
@@ -936,9 +936,7 @@ ol.steps li{margin-bottom:7px}
     var mine = (ST.visits || []).filter(function(v){ return normName(v.name) === k && v.loc; });
     if(!mine.length) return (LOC.state === 'ok')
       ? 'أول زيارة للعميل ده من عندك — المكان اللي انت فيه هيتسجل مرجع للعميل.'
-      : (LOCMODE === 'block'
-          ? 'أول زيارة للعميل ده من عندك — المكان هنا هيتسجل مرجع، ومش هينفع تحفظ قبل ما اللوكيشن يشتغل.'
-          : 'أول زيارة للعميل ده من عندك — من غير لوكيشن مفيش مرجع هيتسجل، والزيارة بتتحفظ عادي.');
+      : 'أول زيارة للعميل ده من عندك — المكان هنا هيتسجل مرجع، ومش هينفع تحفظ قبل ما اللوكيشن يشتغل.';
     mine.sort(function(a, b){ return String((a.d || '') + (a.c || '')).localeCompare(String((b.d || '') + (b.c || ''))); });
     var f = mine[0];
     return 'مرجع العميل متسجل من زيارة يوم ' + ddmmOf(f.d) + ' — بنقيس عليها.';
