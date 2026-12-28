@@ -245,6 +245,7 @@ ol.steps li{margin-bottom:7px}
 .locrow{margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .locchip{font-size:11.5px;font-weight:800;border-radius:8px;padding:3px 8px;border:1px solid transparent}
 .locchip.near{background:#E7F1EA;color:#1F5B3C;border-color:#BFD9C8}
+.locchip.farsoft{background:#FBF0DF;color:#8A4B12;border-color:#EBD3AC}
 .locchip.far{background:#FBE9E4;color:#8C2F1E;border-color:#EBC3B8}
 .locchip.ref{background:#EDF1F7;color:#2C4A72;border-color:#C9D6E8}
 .locchip.none{background:#FBE9E4;color:#8C2F1E;border-color:#EBC3B8}
@@ -386,6 +387,7 @@ ol.steps li{margin-bottom:7px}
     <div class="card">
       <h2>آخر الزيارات</h2>
       <div class="muted" id="logHint">كل زيارة بتتحفظ على الموبايل ده بس.</div>
+      <div class="muted" style="margin-top:4px">المسافة بتتحسب من مكان أول زيارة للعميل، عشان تشوف لو زيارة اتسجلت من مكان تاني.</div>
       <div class="okbox" id="savedLine" style="margin-top:8px">—</div>
       <div id="logList"></div>
     </div>
@@ -680,7 +682,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1864';
+  var BUILD = '1865';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -2128,6 +2130,25 @@ ol.steps li{margin-bottom:7px}
     $('todayPill').textContent = countToday() + ' زيارة النهاردة' + (p ? ' · ' + p + ' مستنية' : '');
   }
 
+  // المسافة للمندوب: نفس حساب المدير، بس بلون هادي — رقم وحقيقة، مش حكم.
+  function refOfClient(name){
+    var k = normName(name);
+    var rows = (ST.visits || []).filter(function(v){ return v.loc && normName(v.name) === k; });
+    if(!rows.length) return null;
+    rows.sort(function(a, b){ return String((a.d || '') + (a.c || '')).localeCompare(String((b.d || '') + (b.c || ''))); });
+    return rows[0];
+  }
+  function repLocChip(v){
+    if(!v || !v.loc) return '';
+    var accTxt = (v.loc.acc != null ? ' · ±' + Math.round(v.loc.acc) + 'م' : '');
+    var ref = refOfClient(v.name);
+    if(!ref || ref.id === v.id) return '<span class="locchip ref">مكان مرجع العميل' + accTxt + '</span>';
+    var m = haversine(v.loc.lat, v.loc.lon, ref.loc.lat, ref.loc.lon);
+    var near = m <= 50;
+    var weak = (v.loc.acc != null && v.loc.acc > 150);
+    return '<span class="locchip ' + (near ? 'near' : 'farsoft') + '">' +
+      (near ? 'قريب' : 'بعيد') + ' · ' + (weak ? '≈' : '') + distText(m) + accTxt + '</span>';
+  }
   function renderLog(){
     var box=$('logList'); box.innerHTML='';
     var sl = $('savedLine');
@@ -2149,6 +2170,7 @@ ol.steps li{margin-bottom:7px}
       var dline = el('div','d', v.d + ' · ' + vKind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') +
         (v.rejected ? ' · مرفوضة من الشيت' : (v.synced ? ' · في الشيت ✓' : ' · محفوظة على الموبايل — مستنية نت')));
       if(v.rejected) dline.style.color = '#8C2F1E';
+      var lc = repLocChip(v);
       if(vType){
         var vlab = el('span','tlab', typeWord(vType));
         vlab.style.marginInlineStart = '0';
@@ -2156,6 +2178,7 @@ ol.steps li{margin-bottom:7px}
         dline.insertBefore(vlab, dline.firstChild);
       }
       left.appendChild(dline);
+      if(lc){ var lw = el('div', 'locrow'); lw.innerHTML = lc; left.appendChild(lw); }
       if(isLateVisit(v)){
         left.appendChild(el('div','lateLine','متأخر — اتسجلت يوم ' + ddmmOf(ymdLocal(v.c)) + ' بعد يوم الزيارة'));
       }
