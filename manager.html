@@ -95,6 +95,10 @@ body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
 .logrow.t-a .fbline,.logrow.t-d .fbline,.logrow.t-p .fbline{background:#fff}
 #mgrTodayPlan .crfb{background:#fff;border:1px solid var(--line)}
 .logrow .tlab{margin-inline-start:4px}
+.logrow.deleted{opacity:.6}
+.logrow.deleted > div:first-child > div:first-child{text-decoration:line-through}
+.logrow.deleted .locrow,.logrow.deleted .fbline{display:none}
+.delline{color:#8C2F1E;font-size:12.5px;font-weight:600;margin-top:3px}
 #mgrTodayPlan .cr2.sub{padding-inline-start:30px}
 .tnote{font-size:10.5px;color:var(--ink2);margin-inline-start:6px;opacity:.75}
 .mt2 .tacc{color:var(--ink2);font-size:11px}
@@ -682,7 +686,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1865';
+  var BUILD = '1866';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -730,7 +734,8 @@ ol.steps li{margin-bottom:7px}
   var PLAN_KIND = 'خطة اليوم';
   var PLANINTENT = {};
   function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced && !v.rejected; }).length +
-    (ST.starts||[]).filter(function(s){ return !s.synced && !s.rejected; }).length; }
+    (ST.starts||[]).filter(function(s){ return !s.synced && !s.rejected; }).length +
+    (ST.dels||[]).filter(function(x){ return !x.synced && !x.rejected; }).length; }
   function rejectedCount(){ return ST.visits.filter(function(v){ return !!v.rejected; }).length +
     (ST.starts||[]).filter(function(s){ return !!s.rejected; }).length; }
   // يوم واحد في المرة: الخطة بتتبعت كاملة لليوم، والسكريبت بيمسح خطة اليوم القديمة ويحط الجديدة.
@@ -770,6 +775,11 @@ ol.steps li{margin-bottom:7px}
              appt:(v.appt?1:0), quality:(isQuality(v)?1:0), note:noteWithTag(v), off:(v.off?1:0),
              feedback:(v.feedback||''), docs:(v.docs||'') };
   }
+  function delPayloadOf(d){
+    return payloadOf({id: 'del_' + d.id, d: d.d, c: d.c || new Date().toISOString(), rep: d.rep || ST.rep,
+      type: 'del', name: d.name, kind: DEL_KIND, prod: [], req: 'none', next: '', appt: 0,
+      note: '[[حذف:' + String(d.vkind || '') + ']]', feedback: '', docs: '', area: '', spec: '', loc: null});
+  }
   // ---------- الطابور: زيارة محفوظة على الموبايل لحد ما الشيت يأكدها ----------
   function syncMeta(){ ST.syncMeta = ST.syncMeta || {fails: 0, nextAt: 0}; return ST.syncMeta; }
   function syncMetaFail(){
@@ -791,7 +801,7 @@ ol.steps li{margin-bottom:7px}
       var got = {};
       res.rows.forEach(function(r){
         var kd = String(r.kind || '');
-        if(kd === PLAN_KIND || kd === START_KIND) return;
+        if(kd === PLAN_KIND || kd === START_KIND || kd === DEL_KIND) return;
         var lc = locOfRow(r.note);
         got[(r.rep || '') + '|' + (r.d || '') + '|' + normName(r.name || '') + '|' +
             (lc ? lc.lat.toFixed(5) + ',' + lc.lon.toFixed(5) : '')] = 1;
@@ -812,8 +822,9 @@ ol.steps li{margin-bottom:7px}
     if(syncing){ syncQueued = true; return; }
     var q = ST.visits.filter(function(v){ return !v.synced && !v.rejected; });
     var sq = (ST.starts || []).filter(function(s){ return !s.synced && !s.rejected; });
+    var dq = (ST.dels || []).filter(function(x){ return !x.synced && !x.rejected; });
     var pday = pendingPlanDay();
-    if(!q.length && !sq.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
+    if(!q.length && !sq.length && !dq.length && !pday){ if(!quiet) setSyncBar('كله متزامن ✓', true); else setSyncBar(''); return; }
     var meta = syncMeta();
     if(quiet && meta.nextAt && Date.now() < meta.nextAt){
       setSyncBar((q.length + sq.length) + ' زيارة محفوظة على الموبايل — هتتبعت لوحدها أول ما الشبكة ترجع');
@@ -827,8 +838,9 @@ ol.steps li{margin-bottom:7px}
     setSyncBar((q.length + sq.length) ? ('بيبعت ' + (q.length + sq.length) + ' زيارة...') : 'بيبعت الخطة...');
     var ids = q.map(function(v){ return v.id; });
     var sids = sq.map(function(s){ return s.id; });
+    var dids = dq.map(function(x){ return x.id; });
     var batch = q.slice();
-    var body = { token: SYNC.token, rep: ST.rep, visits: q.map(payloadOf).concat(sq.map(startPayloadOf)) };
+    var body = { token: SYNC.token, rep: ST.rep, visits: q.map(payloadOf).concat(sq.map(startPayloadOf)).concat(dq.map(delPayloadOf)) };
     if(pday){
       body.plans = (ST.plans[pday]||[]).map(function(e){ return planPayloadOf(e, ST.rep); });
       body.planClear = pday;
@@ -844,6 +856,7 @@ ol.steps li{margin-bottom:7px}
           if(res.rep) applyServerRep(res.rep);
           ST.visits.forEach(function(v){ if(ids.indexOf(v.id)>=0){ v.synced = true; delete v.rejected; } });
           (ST.starts||[]).forEach(function(s){ if(sids.indexOf(s.id)>=0){ s.synced = true; delete s.rejected; } });
+          (ST.dels||[]).forEach(function(x){ if(dids.indexOf(x.id)>=0){ x.synced = true; delete x.rejected; } });
           syncMetaReset();
           if(pday && res && res.plansOk){
             (ST.plans[pday]||[]).forEach(function(e){ e.synced = true; });
@@ -865,6 +878,7 @@ ol.steps li{margin-bottom:7px}
           // رفض حقيقي من الشيت: بنعلّم السطور ونوقف المحاولة التلقائية لحد ما المندوب يدوس «زامن دلوقتي»
           var why = String((res && (res.error || res.message)) || 'رفض من الشيت').slice(0, 140);
           batch.forEach(function(v){ v.rejected = {reason: why, at: Date.now()}; });
+          dq.forEach(function(x){ x.rejected = {reason: why, at: Date.now()}; });
           (ST.starts||[]).forEach(function(s){ if(sids.indexOf(s.id)>=0) s.rejected = {reason: why, at: Date.now()}; });
           save(ST);
           setSyncBar('الشيت رفض ' + batch.length + ' زيارة: ' + why + ' — محفوظة في «سجلي»، دوس «زامن دلوقتي» تجربها تاني');
@@ -895,6 +909,11 @@ ol.steps li{margin-bottom:7px}
   // وبتتعلم في الشيت كمان، والمدير بيشوفها في متابعة الفريق.
   var LATE_TAG = '[[متأخر]]';
   var START_KIND = 'بداية اليوم';
+  // حذف الزيارة: المندوب بيمسحها من عنده، والقرار بيتسجل كسطر «حذف زيارة» في نفس مسار الزيارات،
+  // عشان المدير يشوف الزيارة متشالة ومين شالها وامتى. السطر الأصلي بيفضل في الشيت زي ما هو.
+  // بداية اليوم مالهاش حذف بأي طريق.
+  var DEL_KIND = 'حذف زيارة';
+  var DEL_TAG_RE = /\[\[حذف:([^\]]*)\]\]/;
   // وضع اللوكيشن في الزيارة:
   //   'warn'  = الزيارة بتتحفظ من غير لوكيشن ومتعلمة «بدون لوكيشن» باللون الأحمر عند المدير
   //   'block' = مفيش حفظ خالص من غير لوكيشن (الزرار مقفول + رسالة)
@@ -1190,7 +1209,7 @@ ol.steps li{margin-bottom:7px}
     var by = {};
     (rows || []).forEach(function(r){
       var kd = String(r.kind || '');
-      if(kd === PLAN_KIND || kd === START_KIND) return;
+      if(kd === PLAN_KIND || kd === START_KIND || kd === DEL_KIND) return;
       var loc = rowLoc(r); if(!loc) return;
       var k = normName(r.name); if(!k) return;
       var ord = String(r.d || '') + ' ' + String(r.at || '');
@@ -2198,13 +2217,29 @@ ol.steps li{margin-bottom:7px}
         left.appendChild(offt);
       }
       row.appendChild(left);
-      var b = el('button','chip sm','حذف');
-      b.type='button';
-      b.addEventListener('click', function(){
-        ST.visits = ST.visits.filter(function(x){ return x.id!==v.id; });
-        save(ST); renderLog(); renderHeader(); renderMonth(); renderPlan(); toast('اتحذفت');
-      });
-      row.appendChild(b);
+      // الحذف للزيارات بس. بداية اليوم مالهاش زرار حذف بأي طريق.
+      if(String(v.kind || '') !== START_KIND){
+        var b = el('button','chip sm','حذف');
+        b.type='button';
+        var armed = false;
+        b.addEventListener('click', function(){
+          if(String(v.kind || '') === START_KIND) return;
+          if(!armed){
+            armed = true; b.textContent = 'متأكد؟';
+            setTimeout(function(){ if(armed){ armed = false; b.textContent = 'حذف'; } }, 4000);
+            return;
+          }
+          ST.dels = ST.dels || [];
+          ST.dels.push({id: 'd' + Date.now() + Math.floor(Math.random()*1000), d: v.d,
+                        c: new Date().toISOString(), rep: v.rep || ST.rep, name: v.name,
+                        vkind: String(v.kind || ''), synced: false});
+          ST.visits = ST.visits.filter(function(x){ return x.id!==v.id; });
+          save(ST); renderLog(); renderHeader(); renderMonth(); renderPlan(); renderStart();
+          toast('اتحذفت من عندك — المدير هيشوفها متشالة');
+          syncNow(true);
+        });
+        row.appendChild(b);
+      }
       box.appendChild(row);
     });
   }
@@ -2501,6 +2536,7 @@ ol.steps li{margin-bottom:7px}
   function teamCounts(rows){
     var by = {};
     rows.forEach(function(r){
+      if(r.__del) return;
       var k = r.rep || 'من غير اسم';
       by[k] = by[k] || {n:0, uniq:{}, last:'', late:0};
       by[k].n++;
@@ -2510,9 +2546,31 @@ ol.steps li{margin-bottom:7px}
     });
     return by;
   }
+  // سطر «حذف زيارة» بيدل على الزيارة اللي اتشالت: نفس المندوب ونفس اليوم ونفس العميل ونفس النوع.
+  // بنعلّم الزيارة (__del) فبتظهر للمدير متشالة ومين شالها وامتى، وبتخرج من الأرقام.
   function teamVisits(rows){
     if(!Array.isArray(rows)) return [];
-    return rows.filter(function(r){ var k = String(r.kind || ''); return k !== PLAN_KIND && k !== START_KIND; });
+    var dels = [];
+    rows.forEach(function(r){
+      if(String(r.kind || '') !== DEL_KIND) return;
+      var mm = String(r.note || '').match(DEL_TAG_RE);
+      dels.push({rep: r.rep || '', d: r.d || '', name: normName(r.name || ''),
+                 kind: mm ? mm[1] : '', by: r.rep || '', at: r.at || ''});
+    });
+    var vis = rows.filter(function(r){
+      var k = String(r.kind || '');
+      return k !== PLAN_KIND && k !== START_KIND && k !== DEL_KIND;
+    });
+    dels.forEach(function(t){
+      var cand = vis.filter(function(r){
+        return !r.__del && (r.rep || '') === t.rep && (r.d || '') === t.d &&
+               normName(r.name || '') === t.name && (!t.kind || String(r.kind || '') === t.kind);
+      });
+      if(!cand.length) return;
+      cand.sort(function(a, b){ return String(b.at || '').localeCompare(String(a.at || '')); });
+      cand[0].__del = {by: t.by, at: t.at};
+    });
+    return vis;
   }
   // الزيارة المتأخرة بتيجي من الشيت بعلامة في الملاحظة (المندوب سجلها بعد يومها).
   function lateOf(r){ return !!(r && String(r.note||'').indexOf(LATE_TAG) >= 0); }
@@ -2881,7 +2939,7 @@ ol.steps li{margin-bottom:7px}
     var plans = rows.filter(function(r){ return (r.kind || '') === PLAN_KIND; });
     if(!plans.length){ card.classList.add('hide'); return; }
     card.classList.remove('hide');
-    var visits = rows.filter(function(r){ var k = String(r.kind || ''); return k !== PLAN_KIND && k !== START_KIND; });
+    var visits = rows.filter(function(r){ var k = String(r.kind || ''); return k !== PLAN_KIND && k !== START_KIND && k !== DEL_KIND; });
     var by = {};
     plans.forEach(function(r){
       var k = (r.rep || '—') + '|' + (r.d || '');
@@ -3144,11 +3202,12 @@ ol.steps li{margin-bottom:7px}
     } else {
       list.innerHTML = shown.map(function(r){
         var t3 = typeByName(r.rep, r.name, r.kind);
-        return '<div class="logrow t-' + t3 + '"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span>' +
+        return '<div class="logrow t-' + t3 + (r.__del ? ' deleted' : '') + '"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span>' +
           (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
           '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
           (r.docs ? '<div class="fbline"><div class="fbtext"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(r.docs) + '</div></div>' : '') +
           '<div class="locrow">' + locChipHTML(r) + '</div>' +
+          (r.__del ? '<div class="delline">اتشالت بواسطة ' + esc(r.__del.by || '—') + (r.__del.at ? ' · ' + esc(r.__del.at) : '') + '</div>' : '') +
           (lateOf(r) ? '<div class="lateLine">متأخر <span class="lbadge">اتسجلت بعد يوم الزيارة</span></div>' : '') +
           (cleanNote(r) ? '<div class="fbline"><div class="fbtext"><span class="ilab">ملاحظة</span>' + esc(cleanNote(r)) + '</div></div>' : '') +
           (r.fb ? '<div class="fbline"><div class="fbtext"><span class="ilab">فيدباك الصيدلية</span>' + esc(r.fb) + '</div></div>' : '') + '</div>' +
