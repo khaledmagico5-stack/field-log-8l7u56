@@ -492,7 +492,7 @@ ol.steps li{margin-bottom:7px}
           </div>
           <div class="card">
             <h2>الزيارات</h2>
-            <div class="muted" style="margin-top:4px">المرجع = أول زيارة للعميل فيها لوكيشن. لو أول زيارة اتسجلت من مكان غلط، دوس «خُد مرجع» على الزيارة الصح.</div>
+            <div class="muted" style="margin-top:4px">المرجع = أول زيارة للعميل فيها لوكيشن، والحد 50 متر: أي زيارة أبعد من كده بتظهر «بعيد». لو أول زيارة اتسجلت من مكان غلط، دوس «خُد مرجع» على الزيارة الصح.</div>
             <div id="mgrList" style="margin-top:6px"></div>
           </div>
         </div>
@@ -1022,7 +1022,13 @@ ol.steps li{margin-bottom:7px}
                       rep: ST.rep, loc: loc || null, synced: false, restart: !!st});
       save(ST);
       renderStart(); renderSyncBtn(); syncNow(true);
-      toast((st ? 'اتسجلت إعادة بدء ' : 'بدأ اليوم ✓ ') + hhmmOf(pressed) + (loc ? ' · المكان اتسجل' : ' · من غير مكان'));
+      var msg = (st ? 'اتسجلت إعادة بدء ' : 'بدأ اليوم ✓ ') + hhmmOf(pressed) + (loc ? ' · المكان اتسجل' : ' · من غير مكان');
+      var first = st ? rowLoc(st) : null;
+      if(st && first && loc){
+        var dm = haversine(first.lat, first.lon, loc.lat, loc.lon);
+        msg += (dm <= 200) ? ' · في نفس مكان البداية' : (' · بعيد ' + distText(dm) + ' عن مكان البداية');
+      }
+      toast(msg);
     }
     if(locFresh()){ write(locCurrent()); return; }
     if(LOCMODE === 'block' && (LOC.state === 'denied' || LOC.state === 'unsupported')){
@@ -1137,7 +1143,7 @@ ol.steps li{margin-bottom:7px}
         (ref.custom ? '<button type="button" class="mini refclr" data-refname="' + esc(r.name) + '">امسح المرجع</button>' : '');
     }
     var m = haversine(loc.lat, loc.lon, ref.lat, ref.lon);
-    var near = m <= 200;
+    var near = m <= 50;      // زيارة: الحد 50 متر من مرجع العميل
     var h = '<span class="locchip ' + (near ? 'near' : 'far') + '">' +
       (near ? 'قريب' : 'بعيد') + ' · ' + (weak ? '≈' : '') + distText(m) + accTxt +
       (weak ? ' · دقة ضعيفة' : '') + '</span>';
@@ -1153,12 +1159,16 @@ ol.steps li{margin-bottom:7px}
       if(String(r.kind || '') !== START_KIND) return;
       if(normDay(r.d) !== day) return;
       var k = r.rep || '—';
-      if(!byRep[k] || String(r.at || '') < String(byRep[k].at || '')) byRep[k] = r;
+      (byRep[k] = byRep[k] || []).push(r);
+    });
+    Object.keys(byRep).forEach(function(k){
+      byRep[k].sort(function(a, b){ return String(a.at || '').localeCompare(String(b.at || '')); });
     });
     var h = '';
     var started = 0;
     REPS.forEach(function(rep){
-      var s = byRep[rep];
+      var arr = byRep[rep] || [];
+      var s = arr[0];
       if(!s){
         h += '<div class="startrow miss"><div class="n">' + esc(rep) + '</div>' +
              '<div class="m">لسه مبدأش</div><div class="v">—</div></div>';
@@ -1168,9 +1178,19 @@ ol.steps li{margin-bottom:7px}
       var loc = rowLoc(s);
       var acc = (loc && loc.acc != null) ? Math.round(loc.acc) : null;
       var mins = minutesSince(s.d, s.at);
+      var extra = '';
+      if(arr.length > 1){
+        var last = arr[arr.length - 1];
+        var l1 = rowLoc(arr[0]), l2 = rowLoc(last);
+        extra = ' · أعاد البدء ' + esc(last.at || '');
+        if(l1 && l2){
+          var dm = haversine(l1.lat, l1.lon, l2.lat, l2.lon);
+          extra += (dm <= 200) ? ' في نفس المكان' : (' بعيد ' + distText(dm) + ' عن مكان البداية');
+        }
+      }
       h += '<div class="startrow ok"><div class="n">' + esc(rep) + '</div>' +
            '<div class="m">' + (loc ? ('📍 دقة ±' + (acc == null ? '?' : acc) + 'م') : 'من غير مكان') +
-           (mins == null ? '' : ' · ' + durText(mins * 60000)) + '</div>' +
+           (mins == null ? '' : ' · ' + durText(mins * 60000)) + extra + '</div>' +
            '<div class="v">' + esc(s.at || '—') + '</div></div>';
     });
     box.innerHTML = h;
