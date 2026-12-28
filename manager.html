@@ -473,6 +473,7 @@ ol.steps li{margin-bottom:7px}
         <button type="button" data-sec="plan">بلان</button>
         <button type="button" data-sec="target">تارجت</button>
         <button type="button" data-sec="sale">بيع</button>
+        <button type="button" data-sec="leave">إجازات</button>
       </div>
       <div id="mgrPanels">
 
@@ -552,7 +553,7 @@ ol.steps li{margin-bottom:7px}
           </div>
           <div class="card">
             <h2>تسجيل الإجازة</h2>
-            <div class="muted" style="margin-top:6px">التسجيل بيتم من الشات دلوقتي: ابعت الإجازة (المندوب، من، إلى، والسبب) وهي بتتسجل في تاب «إجازات» في الشيت. التاب هنا للقراءة بس لحد ما السكريبت يتظبط ويرجّع الأرقام للمندوبين.</div>
+            <div class="muted" style="margin-top:6px">التسجيل بيتم من الشات دلوقتي: ابعت الإجازة (المندوب، من، إلى، والسبب) وهي بتتسجل في تاب «إجازات» في الشيت. التاب هنا للقراءة: أرصدة الفريق والمحجوز جاي. التسجيل نفسه لسه من الشات.</div>
           </div>
           <div class="card">
             <h2>محجوز جاي</h2>
@@ -705,7 +706,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1869';
+  var BUILD = '1870';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -3041,7 +3042,7 @@ ol.steps li{margin-bottom:7px}
   }
   var MSEC = {key: 'visits'};
   function mgrSetSec(k){
-    var keys = ['visits', 'lists', 'plan', 'target', 'sale'];
+    var keys = ['visits', 'lists', 'plan', 'target', 'sale', 'leave'];
     if(keys.indexOf(k) < 0) k = 'visits';
     MSEC.key = k;
     keys.forEach(function(x){
@@ -3056,72 +3057,83 @@ ol.steps li{margin-bottom:7px}
     if(k === 'plan') renderMgrLists();
     if(k === 'sale') renderSale();
     if(k === 'target') renderTargetSec();
-    if(k === 'leave') renderLeave();
+    if(k === 'leave'){ mgrRenderLeave(); mgrLvLoad(true); }
     window.scrollTo(0, 0);
   }
   // ---------- الإجازات ----------
-  var LEAVE = {ok:false, ent:[], rows:[], err:'', loading:false, sending:false};
-  var LEAVE_DEF = 21;
+  var MLEAVE = {ok:false, ent:[], rows:[], err:'', loading:false, sending:false};
+  var MLEAVE_DEF = 21;
   var LEAVE_YEAR = new Date().getFullYear();
   function lvNum(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  function lvNumWord(n){
+    n = Math.round(lvNum(n) * 100) / 100;
+    var whole = Math.floor(n), half = (n - whole) >= 0.5;
+    var w;
+    if(whole === 1) w = 'يوم';
+    else if(whole === 2) w = 'يومين';
+    else if(whole >= 3 && whole <= 10) w = whole + ' أيام';
+    else w = whole + ' يوم';
+    if(half) return whole ? (w + ' ونص') : 'نص يوم';
+    return w;
+  }
   function lvDate(s){ var p = String(s||'').split('-'); return p.length===3 ? new Date(+p[0], +p[1]-1, +p[2]) : null; }
   function lvDaysBetween(a,b){ var d1=lvDate(a), d2=lvDate(b); if(!d1||!d2) return 0; var n=Math.round((d2-d1)/86400000)+1; return n>0?n:0; }
   function lvDaysOf(r){ var n = lvNum(r && r.days); return n>0 ? n : lvDaysBetween(r && r.from, r && r.to); }
   function lvYearOf(r){ return String((r && r.from)||'').slice(0,4); }
-  function lvUrl(){ return MANAGER.url || MANAGER.script || ''; }
-  function lvRepList(){ return REPS.filter(function(r){ return !!r; }).concat([VACANT_REP]); }
-  function lvEntOf(rep){
-    for(var i=0;i<LEAVE.ent.length;i++){ var e=LEAVE.ent[i]; if(e && e.rep === rep) return lvNum(e.days) || LEAVE_DEF; }
-    return LEAVE_DEF;
+  function mgrLvUrl(){ return MANAGER.url || MANAGER.script || ''; }
+  function mgrLvRepList(){ return REPS.filter(function(r){ return !!r; }).concat([VACANT_REP]); }
+  function mgrLvEntOf(rep){
+    for(var i=0;i<MLEAVE.ent.length;i++){ var e=MLEAVE.ent[i]; if(e && e.rep === rep) return lvNum(e.days) || MLEAVE_DEF; }
+    return MLEAVE_DEF;
   }
-  function lvPost(body){
+  function mgrLvPost(body){
     body.token = MANAGER.token;
-    return fetch(lvUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)})
+    return fetch(mgrLvUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)})
       .then(function(r){ return r.json(); });
   }
-  function lvLoad(quiet){
-    var u0 = lvUrl();
-    if(!u0){ LEAVE.err = 'لينك السكريبت مش متظبط'; renderLeave(); return; }
-    LEAVE.loading = true;
+  function mgrLvLoad(quiet){
+    var u0 = mgrLvUrl();
+    if(!u0){ MLEAVE.err = 'لينك السكريبت مش متظبط'; mgrRenderLeave(); return; }
+    MLEAVE.loading = true;
     var u = u0 + '?token=' + encodeURIComponent(MANAGER.token) + '&leaves=1&_=' + Date.now();
     fetch(u, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){
-      LEAVE.loading = false;
+      MLEAVE.loading = false;
       if(!res || !res.ok || !res.leavesOk){
-        LEAVE.ok = false; LEAVE.err = 'الإجازات لسه مش متظبطة على السكريبت (محتاجة نسخة جديدة من السكريبت)';
-        renderLeave(); return;
+        MLEAVE.ok = false; MLEAVE.err = 'الإجازات مش راجعة من السكريبت — جرّب تحديث';
+        mgrRenderLeave(); return;
       }
-      LEAVE.ok = true; LEAVE.err = '';
-      LEAVE.rows = Array.isArray(res.leaves) ? res.leaves : [];
-      LEAVE.ent = Array.isArray(res.ent) ? res.ent : [];
-      renderLeave();
+      MLEAVE.ok = true; MLEAVE.err = '';
+      MLEAVE.rows = Array.isArray(res.leaves) ? res.leaves : [];
+      MLEAVE.ent = Array.isArray(res.ent) ? res.ent : [];
+      mgrRenderLeave();
     }).catch(function(){
-      LEAVE.loading = false; LEAVE.ok = false; LEAVE.err = 'مش عارف يقرا الإجازات (شبكة أو صلاحية)';
-      renderLeave();
+      MLEAVE.loading = false; MLEAVE.ok = false; MLEAVE.err = 'مش عارف يقرا الإجازات (شبكة أو صلاحية)';
+      mgrRenderLeave();
     });
   }
-  function lvFillReps(){
+  function mgrLvFillReps(){
     var sel = $('lvRep'); if(!sel) return;
     var cur = sel.value;
-    sel.innerHTML = lvRepList().map(function(r){ return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+    sel.innerHTML = mgrLvRepList().map(function(r){ return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
     if(cur) sel.value = cur;
   }
-  function lvSetDays(){
+  function mgrLvSetDays(){
     var f = ($('lvFrom')||{}).value || '', t = ($('lvTo')||{}).value || '';
     if(f && t && t >= f){ var d = lvDaysBetween(f, t); if(d) $('lvDays').value = d; }
   }
-  function renderLeave(){
+  function mgrRenderLeave(){
     var box = $('lvRows'); if(!box) return;
-    lvFillReps();
-    if($('lvState')) $('lvState').textContent = LEAVE.loading ? 'بيقرا...' : (LEAVE.err || '');
-    if(!LEAVE.ok){
-      box.innerHTML = '<div class="muted">' + esc(LEAVE.err || 'مفيش بيانات') + '</div>';
+    mgrLvFillReps();
+    if($('lvState')) $('lvState').textContent = MLEAVE.loading ? 'بيقرا...' : (MLEAVE.err || '');
+    if(!MLEAVE.ok){
+      box.innerHTML = '<div class="muted">' + esc(MLEAVE.err || 'مفيش بيانات') + '</div>';
       if($('lvAhead')) $('lvAhead').innerHTML = '<div class="muted">—</div>';
       return;
     }
     var t = todayYmd(), y = String(LEAVE_YEAR), html = '';
-    lvRepList().forEach(function(rep, idx){
-      var ent = lvEntOf(rep), used = 0, ahead = 0;
-      LEAVE.rows.forEach(function(r){
+    mgrLvRepList().forEach(function(rep, idx){
+      var ent = mgrLvEntOf(rep), used = 0, ahead = 0;
+      MLEAVE.rows.forEach(function(r){
         if(!r || r.rep !== rep) return;
         var d = lvDaysOf(r);
         if(lvYearOf(r) === y) used += d;
@@ -3130,37 +3142,37 @@ ol.steps li{margin-bottom:7px}
       var left = ent - used;
       html += '<div class="tgtrow' + (rep === VACANT_REP ? ' vac' : '') + '"><div>' +
         '<div class="n">' + esc(rep === VACANT_REP ? 'وسط البلد' : rep) + (rep === VACANT_REP ? ' <span class="tag">شاغر</span>' : '') + '</div>' +
-        '<div class="m">اتاخد ' + used + ' يوم · الباقي ' + left + (ahead ? ' · محجوز جاي ' + ahead : '') + '</div>' +
+        '<div class="m">اتاخد ' + lvNumWord(used) + ' · الباقي ' + lvNumWord(left) + (ahead ? ' · محجوز جاي ' + lvNumWord(ahead) : '') + '</div>' +
         '<div class="m">الرصيد السنوي <input type="number" min="0" max="60" id="lvEnt' + idx + '" value="' + ent + '" dir="ltr" style="width:70px;display:inline-block;padding:4px 6px;font-size:14px"></div>' +
-        '</div><div class="v">' + left + '<small>يوم</small></div></div>';
+        '</div><div class="v">' + esc(lvNumWord(left)) + '</div></div>';
     });
     box.innerHTML = html;
-    lvRepList().forEach(function(rep, idx){
+    mgrLvRepList().forEach(function(rep, idx){
       var inp = $('lvEnt' + idx); if(!inp) return;
       inp.addEventListener('change', function(){
         var v = lvNum(inp.value);
-        if(!(v > 0) || v > 60){ toast('الرصيد لازم بين 1 و60'); inp.value = lvEntOf(rep); return; }
-        lvPost({ent:[{rep:rep, days:v}]}).then(function(res){
-          if(res && res.ok && res.leavesOk){ toast('الرصيد اتظبط ✓'); lvLoad(true); }
-          else { toast('مش اتحفظ: ' + ((res && res.error) || 'السكريبت رفض')); inp.value = lvEntOf(rep); }
-        }).catch(function(){ toast('مش اتحفظ (شبكة)'); inp.value = lvEntOf(rep); });
+        if(!(v > 0) || v > 60){ toast('الرصيد لازم بين 1 و60'); inp.value = mgrLvEntOf(rep); return; }
+        mgrLvPost({ent:[{rep:rep, days:v}]}).then(function(res){
+          if(res && res.ok && res.leavesOk){ toast('الرصيد اتظبط ✓'); mgrLvLoad(true); }
+          else { toast('مش اتحفظ: ' + ((res && res.error) || 'السكريبت رفض')); inp.value = mgrLvEntOf(rep); }
+        }).catch(function(){ toast('مش اتحفظ (شبكة)'); inp.value = mgrLvEntOf(rep); });
       });
     });
     var ab = $('lvAhead');
     if(ab){
-      var fut = LEAVE.rows.filter(function(r){ return r && String(r.from||'') > t; })
+      var fut = MLEAVE.rows.filter(function(r){ return r && String(r.from||'') > t; })
         .sort(function(a,b){ return String(a.from||'').localeCompare(String(b.from||'')); });
       ab.innerHTML = fut.length ? fut.map(function(r){
         var same = String(r.from||'') === String(r.to||'');
         var lab = same ? ddmmOf(r.from) : (ddmmOf(r.from) + ' → ' + ddmmOf(r.to));
-        return '<div class="item" style="display:block"><div><b>' + esc(r.rep === VACANT_REP ? 'وسط البلد' : r.rep) + '</b> · ' + esc(lab) + ' · ' + lvDaysOf(r) + ' يوم' +
+        return '<div class="item" style="display:block"><div><b>' + esc(r.rep === VACANT_REP ? 'وسط البلد' : r.rep) + '</b> · ' + esc(lab) + ' · ' + lvNumWord(lvDaysOf(r)) +
           (r.reason ? '<div class="muted">' + esc(r.reason) + '</div>' : '') + '</div></div>';
       }).join('') : '<div class="muted">مفيش إجازات محجوزة جاي.</div>';
     }
   }
-  function lvSave(){
-    if(LEAVE.sending) return;
-    if(!LEAVE.ok){ toast('الإجازات لسه مش متظبطة على السكريبت'); return; }
+  function mgrLvSave(){
+    if(MLEAVE.sending) return;
+    if(!MLEAVE.ok){ toast('الإجازات لسه مش متظبطة على السكريبت'); return; }
     var rep = ($('lvRep')||{}).value || '';
     var from = ($('lvFrom')||{}).value || '';
     var to = ($('lvTo')||{}).value || '';
@@ -3171,31 +3183,31 @@ ol.steps li{margin-bottom:7px}
     if(to < from){ toast('تاريخ النهاية قبل البداية'); return; }
     if(!(days > 0)) days = lvDaysBetween(from, to);
     if(!(days > 0)){ toast('عدد الأيام مش صح'); return; }
-    var btn = $('lvSave');
-    LEAVE.sending = true;
+    var btn = $('mgrLvSave');
+    MLEAVE.sending = true;
     if(btn){ btn.disabled = true; btn.textContent = 'بيحفظ...'; }
-    lvPost({leaves:[{id:'lv-' + Date.now() + '-' + Math.floor(Math.random()*900+100), rep:rep, from:from, to:to, days:days, reason:why, by:'manager', at:new Date().toISOString()}]})
+    mgrLvPost({leaves:[{id:'lv-' + Date.now() + '-' + Math.floor(Math.random()*900+100), rep:rep, from:from, to:to, days:days, reason:why, by:'manager', at:new Date().toISOString()}]})
       .then(function(res){
-        LEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
+        MLEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
         if(res && res.ok && res.leavesOk){
           toast('الإجازة اتسجلت ✓');
           if($('lvWhy')) $('lvWhy').value = '';
           if($('lvDays')) $('lvDays').value = '';
-          lvLoad(true);
+          mgrLvLoad(true);
         } else {
           toast('مش اتسجلت: ' + ((res && res.error) || 'السكريبت رفض'));
         }
       }).catch(function(){
-        LEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
+        MLEAVE.sending = false; if(btn){ btn.disabled = false; btn.textContent = 'احفظ الإجازة'; }
         toast('مش اتسجلت (شبكة)');
       });
   }
   (function(){
-    var rf = $('lvRefresh'); if(rf) rf.addEventListener('click', function(){ lvLoad(false); });
-    var sv = $('lvSave'); if(sv) sv.addEventListener('click', lvSave);
-    var f = $('lvFrom'); if(f) f.addEventListener('change', lvSetDays);
-    var t = $('lvTo'); if(t) t.addEventListener('change', lvSetDays);
-    if(lvUrl()) setTimeout(function(){ lvLoad(true); }, 700);
+    var rf = $('lvRefresh'); if(rf) rf.addEventListener('click', function(){ mgrLvLoad(false); });
+    var sv = $('mgrLvSave'); if(sv) sv.addEventListener('click', mgrLvSave);
+    var f = $('lvFrom'); if(f) f.addEventListener('change', mgrLvSetDays);
+    var t = $('lvTo'); if(t) t.addEventListener('change', mgrLvSetDays);
+    if(mgrLvUrl()) setTimeout(function(){ mgrLvLoad(true); }, 700);
   })();
 
   var MGRDET = {show: null};
@@ -3504,7 +3516,7 @@ ol.steps li{margin-bottom:7px}
     fetch(u, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(res){
       LEAVE.loading = false;
       if(!res || !res.ok || !res.leavesOk){
-        LEAVE.ok = false; LEAVE.err = 'الإجازات لسه مش متظبطة على السيرفر';
+        LEAVE.ok = false; LEAVE.err = 'الإجازات مش راجعة من السيرفر — جرّب تحديث';
         lvNav(); if(curTab === 'leave') renderLeave(); return;
       }
       LEAVE.ok = true; LEAVE.err = '';
@@ -3520,23 +3532,29 @@ ol.steps li{margin-bottom:7px}
     var d = lvDaysOf(r);
     var same = String(r.from||'') === String(r.to||'');
     var lab = same ? ddmmOf(r.from) : (ddmmOf(r.from) + ' → ' + ddmmOf(r.to));
-    return '<div class="item" style="display:block"><div>' + esc(lab) + ' · ' + d + ' يوم' +
+    return '<div class="item" style="display:block"><div>' + esc(lab) + ' · ' + lvNumWord(d) +
       (r.reason ? '<div class="muted">' + esc(r.reason) + '</div>' : '') + '</div></div>';
   }
   function renderLeave(){
+    if(!ST.rep){
+      ['lvEnt','lvUsed','lvLeft','lvAheadN'].forEach(function(id){ var e = $(id); if(e) e.textContent = '—'; });
+      if($('lvNote')) $('lvNote').textContent = 'اختار اسمك من تاب «إعدادات» الأول عشان تشوف رصيدك.';
+      if($('lvList')) $('lvList').innerHTML = '<div class="muted">مفيش اسم متسجل على الموبايل.</div>';
+      return;
+    }
     var mine = lvMine(), y = String(LEAVE_YEAR), t = todayYmd(), used = 0, ahead = 0;
     mine.forEach(function(r){
       if(lvYearOf(r) === y) used += lvDaysOf(r);
       if(String(r.from||'') > t) ahead += lvDaysOf(r);
     });
     var ent = lvEntOf(ST.rep);
-    if($('lvEnt')) $('lvEnt').textContent = ent;
-    if($('lvUsed')) $('lvUsed').textContent = used;
-    if($('lvLeft')) $('lvLeft').textContent = Math.max(0, ent - used);
-    if($('lvAheadN')) $('lvAheadN').textContent = ahead;
+    if($('lvEnt')) $('lvEnt').textContent = lvNumWord(ent);
+    if($('lvUsed')) $('lvUsed').textContent = lvNumWord(used);
+    if($('lvLeft')) $('lvLeft').textContent = lvNumWord(Math.max(0, ent - used));
+    if($('lvAheadN')) $('lvAheadN').textContent = lvNumWord(ahead);
     if($('lvNote')){
       $('lvNote').textContent = LEAVE.err ? LEAVE.err
-        : ('سنة ' + y + ' · الرصيد السنوي ' + ent + ' يوم · اتاخد ' + used + ' · الباقي ' + Math.max(0, ent - used) + (ahead ? ' · محجوز جاي ' + ahead : ''));
+        : ('سنة ' + y + ' · الرصيد السنوي ' + lvNumWord(ent) + ' · اتاخد ' + lvNumWord(used) + ' · الباقي ' + lvNumWord(Math.max(0, ent - used)) + (ahead ? ' · محجوز جاي ' + lvNumWord(ahead) : ''));
     }
     var box = $('lvList');
     if(box){
