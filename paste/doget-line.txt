@@ -1,0 +1,2 @@
+  // أول سطر جوّه function doGet(e) { — بيرد على طلب الإجازات على طول
+  if (e && e.parameter && e.parameter.leaves) return lvJson_(lvLeavesAnswer_());

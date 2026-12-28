@@ -1,0 +1,130 @@
+/* ===== الإجازات — بلوك واحد، يتلزق في آخر الكود (تحت كل حاجة) =====
+   بيقرا ويكتب في تابين في نفس الشيت: «إجازات» و«إجازات إعداد».
+   بيقبل نص يوم: days = 0.5.
+*/
+var LV_TOKEN = 'kh11magic-shawkat';
+var LV_SSID  = '1xbSEefgSMh3d3D4IUArF8f2StrAKap8MDsCDdGAx55k';
+var LV_TAB = 'إجازات';
+var LV_CFG = 'إجازات إعداد';
+var LV_HEAD = ['id', 'rep', 'from', 'to', 'days', 'reason', 'by', 'at'];
+var LV_CFG_HEAD = ['rep', 'days'];
+
+function lvJson_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function lvBook_() {
+  var ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { ss = null; }
+  if (!ss) ss = SpreadsheetApp.openById(LV_SSID);
+  return ss;
+}
+
+function lvTab_(name, head) {
+  var ss = lvBook_();
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function lvRead_(name, head) {
+  var sh = lvTab_(name, head);
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, head.length).getValues();
+  return vals.map(function (r) {
+    var o = {};
+    head.forEach(function (k, i) { o[k] = r[i]; });
+    return o;
+  }).filter(function (o) { return String(o.id || o.rep || '') !== ''; });
+}
+
+function lvYmd_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return String(v || '');
+}
+
+function lvDays_(from, to, days) {
+  var d = Number(days);
+  if (d > 0) return Math.round(d * 100) / 100;
+  var a = new Date(String(from) + 'T00:00:00');
+  var b = new Date(String(to) + 'T00:00:00');
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+  var n = Math.round((b - a) / 86400000) + 1;
+  return n > 0 ? n : 0;
+}
+
+function lvLeaves_() {
+  return lvRead_(LV_TAB, LV_HEAD).map(function (o) {
+    return {
+      id: String(o.id || ''), rep: String(o.rep || ''),
+      from: lvYmd_(o.from), to: lvYmd_(o.to),
+      days: Number(o.days) || 0, reason: String(o.reason || ''),
+      by: String(o.by || ''), at: String(o.at || '')
+    };
+  });
+}
+
+function lvEnt_() {
+  return lvRead_(LV_CFG, LV_CFG_HEAD).map(function (o) {
+    return { rep: String(o.rep || ''), days: Number(o.days) || 0 };
+  }).filter(function (o) { return o.rep; });
+}
+
+function lvWriteLeaves_(list) {
+  if (!list || !list.length) return 0;
+  var sh = lvTab_(LV_TAB, LV_HEAD);
+  var have = {};
+  lvLeaves_().forEach(function (o) { have[o.id] = 1; });
+  var rows = [];
+  list.forEach(function (x) {
+    var id = String((x && x.id) || '');
+    if (!id || have[id]) return;
+    have[id] = 1;
+    var d = lvDays_(x.from, x.to, x.days);
+    if (!(d > 0)) return;
+    rows.push([id, String(x.rep || ''), String(x.from || ''), String(x.to || ''),
+               d, String(x.reason || ''), String(x.by || ''), String(x.at || '')]);
+  });
+  if (!rows.length) return 0;
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, LV_HEAD.length).setValues(rows);
+  return rows.length;
+}
+
+function lvWriteEnt_(list) {
+  if (!list || !list.length) return 0;
+  var sh = lvTab_(LV_CFG, LV_CFG_HEAD);
+  var last = sh.getLastRow();
+  var at = {};
+  if (last >= 2) {
+    sh.getRange(2, 1, last - 1, 2).getValues().forEach(function (r, i) {
+      if (String(r[0] || '')) at[String(r[0])] = i + 2;
+    });
+  }
+  var n = 0;
+  list.forEach(function (x) {
+    var rep = String((x && x.rep) || '');
+    var days = Number(x && x.days);
+    if (!rep || !(days >= 0)) return;
+    if (at[rep]) sh.getRange(at[rep], 2).setValue(days);
+    else { sh.appendRow([rep, days]); at[rep] = sh.getLastRow(); }
+    n++;
+  });
+  return n;
+}
+
+function lvLeavesAnswer_() {
+  return { ok: true, leavesOk: true, leaves: lvLeaves_(), ent: lvEnt_() };
+}
+
+function lvPostLeaves_(e) {
+  var body = null;
+  try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return null; }
+  if (!body || (!body.leaves && !body.ent)) return null;
+  if (String(body.token || '') !== LV_TOKEN) return { ok: false, error: 'token' };
+  return { ok: true, leavesOk: true, leavesAdded: lvWriteLeaves_(body.leaves), entUpdated: lvWriteEnt_(body.ent) };
+}

@@ -1,0 +1,2 @@
+  // أول سطر جوّه function doPost(e) { — لو الطلب فيه إجازات يكتبها ويرد على طول
+  var lvEarly = lvPostLeaves_(e); if (lvEarly) return lvJson_(lvEarly);
