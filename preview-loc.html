@@ -1079,10 +1079,10 @@ ol.steps li{margin-bottom:7px}
     var acc = (loc.acc != null ? Math.round(loc.acc) : null);
     var accTxt = (acc != null ? ' · ±' + acc + 'م' : '');
     var weak = (acc != null && acc > 150);
-    if(!ref) return '<span class="locchip ref">مرجع العميل' + accTxt + '</span>';
-    if(ref.custom && ord === ref.ord){
-      return '<span class="locchip ref">المرجع المخصص' + accTxt + '</span>' +
-        '<button type="button" class="mini refclr" data-refname="' + esc(r.name) + '">امسح المرجع</button>';
+    if(!ref) return '<span class="locchip ref">لوكيشن' + accTxt + '</span>';
+    if(ord === ref.ord){
+      return '<span class="locchip ref">' + (ref.custom ? 'المرجع المخصص' : 'مرجع العميل') + accTxt + '</span>' +
+        (ref.custom ? '<button type="button" class="mini refclr" data-refname="' + esc(r.name) + '">امسح المرجع</button>' : '');
     }
     var m = haversine(loc.lat, loc.lon, ref.lat, ref.lon);
     var near = m <= 200;
