@@ -87,12 +87,13 @@ body.rep main{max-width:none;margin:0;padding:12px 12px 12px}
 .sumgrid .r:last-child .c{border-bottom:0}
 .logrow .d{color:var(--ink2);font-size:12.5px}
 .t-a{--tb:#E6F2E9;--tc:#1F5134} .t-d{--tb:#E7F0FC;--tc:#1E3A8A} .t-p{--tb:#FDF3D3;--tc:#8A5A00}
+.t-m{--tb:#EFE9F8;--tc:#4A2E7A}
 .tlab{font-size:11px;font-weight:700;color:var(--tc);white-space:nowrap;margin-inline:5px}
-.planrow.t-a,.planrow.t-d,.planrow.t-p,.logrow.t-a,.logrow.t-d,.logrow.t-p,
-#mgrTodayPlan .cr2.t-a,#mgrTodayPlan .cr2.t-d,#mgrTodayPlan .cr2.t-p{
+.planrow.t-a,.planrow.t-d,.planrow.t-p,.planrow.t-m,.logrow.t-a,.logrow.t-d,.logrow.t-p,.logrow.t-m,
+#mgrTodayPlan .cr2.t-a,#mgrTodayPlan .cr2.t-d,#mgrTodayPlan .cr2.t-p,#mgrTodayPlan .cr2.t-m{
   background:var(--tb);border-radius:9px;padding:9px 8px;border-bottom-color:transparent;margin-bottom:6px}
-.planrow.t-a .fbline,.planrow.t-d .fbline,.planrow.t-p .fbline,
-.logrow.t-a .fbline,.logrow.t-d .fbline,.logrow.t-p .fbline{background:#fff}
+.planrow.t-a .fbline,.planrow.t-d .fbline,.planrow.t-p .fbline,.planrow.t-m .fbline,
+.logrow.t-a .fbline,.logrow.t-d .fbline,.logrow.t-p .fbline,.logrow.t-m .fbline{background:#fff}
 #mgrTodayPlan .crfb{background:#fff;border:1px solid var(--line)}
 .logrow .tlab{margin-inline-start:4px}
 .logrow.deleted{opacity:.6}
@@ -299,6 +300,12 @@ ol.steps li{margin-bottom:7px}
         <div class="chips" style="margin-top:10px">
           <button class="chip sm" id="pModeDocs" aria-pressed="true">الدكاترة (0)</button>
           <button class="chip sm" id="pModeAccs" aria-pressed="false">الحسابات (0)</button>
+          <button class="chip sm" id="pModeMeet" aria-pressed="false">Meeting</button>
+        </div>
+        <div id="pMeetBox" class="hide" style="margin-top:10px">
+          <label class="fld" for="pMeetName">اسم/مكان الـMeeting</label>
+          <input type="text" id="pMeetName" placeholder="مثال: كافيه X — اجتماع الصبح مع دكاترة المنطقة" autocomplete="off">
+          <button class="ghost" id="pMeetAdd" type="button" style="margin-top:8px">أضف الـMeeting للخطة</button>
         </div>
         <div class="list" id="pList"></div>
         <div class="selbox" id="pSelBox" style="margin-top:10px">—</div>
@@ -333,6 +340,7 @@ ol.steps li{margin-bottom:7px}
       <h2>تسجيل زيارة</h2>
       <div class="muted" id="pickHintText" style="margin-top:6px">اختار الدكتور أو الحساب من «القوايم» الأول، وبعدها الزيارة بتتسجل هنا.</div>
       <button class="primary" id="goLists" style="margin-top:10px">افتح القوايم</button>
+      <button class="ghost" id="goMeet" type="button" style="margin-top:8px">تسجيل Meeting</button>
     </div>
 
     <div id="formWrap" class="hide">
@@ -346,6 +354,14 @@ ol.steps li{margin-bottom:7px}
         <select id="visitDate"></select>
         <div class="muted" id="visitDateHint"></div>
 
+        <div id="meetWrap" class="hide">
+          <label class="fld" for="meetName">اسم/مكان الـMeeting</label>
+          <input type="text" id="meetName" placeholder="مثال: كافيه X — اجتماع الصبح" autocomplete="off">
+          <label class="fld" for="meetDocs">عدد الدكاترة الحاضرين (اختياري)</label>
+          <input type="number" id="meetDocs" inputmode="numeric" min="0" step="1" placeholder="مثال: 6">
+        </div>
+
+        <div id="visitExtra">
         <label class="fld">نوع الزيارة</label>
         <div class="chips" id="kindChips"></div>
 
@@ -364,6 +380,7 @@ ol.steps li{margin-bottom:7px}
           <button class="chip sm" data-v="1" aria-pressed="false">أيوه، كان متفق عليه</button>
         </div>
 
+        </div><!-- /visitExtra -->
         <div id="docsWrap" class="hide">
           <label class="fld" for="docs">الدكاترة اللي اتزروا</label>
           <div class="muted" style="margin:-2px 0 6px">اكتب اسم الدكتور اللي شفته في الحساب، ولو أكتر من واحد كل واحد في سطر. ده اللي بيظهر للمدير تحت الزيارة.</div>
@@ -706,7 +723,7 @@ ol.steps li{margin-bottom:7px}
   // ====== إعدادات المزامنة (بتتظبط من عندنا) ======
   var ROLE = 'manager';            // 'rep' أو 'manager' — بيتغير في نسخة المدير
   var MANAGER = { url: '', token: 'kh11magic-shawkat' };
-  var BUILD = '1870';
+  var BUILD = '1871';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec';
   var SYNC = { url: 'https://script.google.com/macros/s/AKfycbxj112FSOAOuZUG8weLQlP7VWHswhe9MsyI0vTEy2OoCjd7i_9Yg0pNTUXdlIMRYMp7dA/exec', token: 'kh11magic-shawkat' };
   // مصدر البيع: 'manual' المندوب بيكتب أرقامه من تقرير الموزع، أو 'sheet' بيقراها من شيت المدير.
@@ -752,6 +769,10 @@ ol.steps li{margin-bottom:7px}
   // الخطة بتتبعت للشيت بس لما السكريبت يبقى بيستقبلها. لحد ساعتها بتفضل على الموبايل.
   var PLANSYNC = { on:true };
   var PLAN_KIND = 'خطة اليوم';
+  // «Meeting»: اجتماع الصبح مع الدكاترة في مكان واحد — بيتسجل بدل زيارة الحساب،
+  // ومش بيتحسب زيارة حساب ولا زيارة دكتور. في الشيت بيتعرف من عمود «نوع الزيارة».
+  var MEET_KIND = 'Meeting';
+  var MEET_PLAN_PREFIX = 'Meeting · ';
   var PLANINTENT = {};
   function pendingCount(){ return ST.visits.filter(function(v){ return !v.synced && !v.rejected; }).length +
     (ST.starts||[]).filter(function(s){ return !s.synced && !s.rejected; }).length +
@@ -768,7 +789,8 @@ ol.steps li{margin-bottom:7px}
     return days.length ? days[0] : '';
   }
   function planPayloadOf(e, rep){
-    return {id:e.id, d:e.d, rep:rep, type:e.type, name:e.name, kind:PLAN_KIND, spec:(e.spec||''), at:(e.at||''),
+    return {id:e.id, d:e.d, rep:rep, type:e.type, name:(e.type === 'm' ? MEET_PLAN_PREFIX + e.name : e.name),
+            kind:PLAN_KIND, spec:(e.spec||''), at:(e.at||''),
             mark:(e.mark||''), startTime:(e.startTime||'')};
   }
   function setSyncBar(msg, ok){
@@ -1230,7 +1252,7 @@ ol.steps li{margin-bottom:7px}
     var by = {};
     (rows || []).forEach(function(r){
       var kd = String(r.kind || '');
-      if(kd === PLAN_KIND || kd === START_KIND || kd === DEL_KIND) return;
+      if(kd === PLAN_KIND || kd === START_KIND || kd === DEL_KIND || kd === MEET_KIND) return;
       var loc = rowLoc(r); if(!loc) return;
       var k = normName(r.name); if(!k) return;
       var ord = String(r.d || '') + ' ' + String(r.at || '');
@@ -1413,6 +1435,7 @@ ol.steps li{margin-bottom:7px}
     return ST.visits.some(function(v){ return v.d === t && v.name === e.name; });
   }
   function recForPlan(e){
+    if(e.type === 'm') return {n:e.name, s:'Meeting', b:'', r:0, t:0};
     if(e.type === 'a') return {n:e.name, s:'حساب', b:'', r:0, t:0};
     return {n:e.name, s:specLabel(e.spec), t:0, r:0, br:(e.acc || e.brick || ''), a:'', b:''};
   }
@@ -1478,19 +1501,20 @@ ol.steps li{margin-bottom:7px}
     p.forEach(function(e){
       var accOwn = accountDoctorInfo(ST.rep, e.name);
       var isDone = planDoneOn(e, day);
-      var row = el('div', 'planrow t-' + (e.type === 'a' ? 'a' : 'd') + (isDone ? ' done on' : ''));
+      var row = el('div', 'planrow t-' + typeCls(e.type) + (isDone ? ' done on' : ''));
       row.appendChild(el('span', 'mk', isDone ? '✓' : ''));
       var mid = el('div', 'nm2');
       mid.appendChild(el('div', null, e.name));
-      var mt = accOwn ? ('حساب: ' + accOwn)
-             : ((e.type === 'a' ? '' : specLabel(e.spec || specFromList(ST.rep, e.name))) + (e.acc ? ' · ' + e.acc : ''));
+      var mt = (e.type === 'm') ? ''
+             : (accOwn ? ('حساب: ' + accOwn)
+             : ((e.type === 'a' ? '' : specLabel(e.spec || specFromList(ST.rep, e.name))) + (e.acc ? ' · ' + e.acc : '')));
       var mtEl = el('div', 'mt2');
-      mtEl.appendChild(el('span', 'tlab', typeWord(e.type === 'a' ? 'a' : 'd')));
+      mtEl.appendChild(el('span', 'tlab', typeWord(e.type === 'm' ? 'm' : (e.type === 'a' ? 'a' : 'd'))));
       if(mt) mtEl.appendChild(document.createTextNode(mt));
       mid.appendChild(mtEl);
       row.appendChild(mid);
       row.appendChild(el('span', 'go', day === today ? (isDone ? 'اتزارت' : 'سجّل زيارة') : 'تعديل'));
-      var wantMark = accOwn ? '' : ((e.type === 'a') ? 'startAM' : ((e.type === 'd') ? 'startPM' : ''));
+      var wantMark = accOwn ? '' : ((e.type === 'a' || e.type === 'm') ? 'startAM' : ((e.type === 'd') ? 'startPM' : ''));
       var isPMRow = (wantMark === 'startPM');
       var isOn = !!wantMark && (e.mark === wantMark);
       var line = el('div', 'mkline');
@@ -1562,11 +1586,33 @@ ol.steps li{margin-bottom:7px}
   }
   var planSel = [], pMode = 'd';
   function planKey(e){ return e.type + '|' + e.name; }
+  // أماكن الـMeeting اللي اتسجلت قبل كده، عشان المندوب يختار بدل ما يكتب من الأول.
+  function meetPlaces(){
+    var seen = {}, out = [];
+    (ST.visits || []).forEach(function(v){
+      if(!isMeetVisit(v) || !v.name) return;
+      var k = normName(v.name);
+      if(seen[k]) return;
+      seen[k] = 1; out.push(v.name);
+    });
+    Object.keys(ST.plans || {}).sort().reverse().forEach(function(d){
+      (ST.plans[d] || []).forEach(function(e){
+        if(!e || e.type !== 'm' || !e.name) return;
+        var k2 = normName(e.name);
+        if(seen[k2]) return;
+        seen[k2] = 1; out.push(e.name);
+      });
+    });
+    return out.slice(0, 12);
+  }
   function openPlanPicker(){
     planSel = planFor(pday()).map(function(e){ return {type:e.type, name:e.name, spec:e.spec, acc:e.acc}; });
     pMode = 'd';
     $('pModeDocs').setAttribute('aria-pressed','true');
     $('pModeAccs').setAttribute('aria-pressed','false');
+    if($('pModeMeet')) $('pModeMeet').setAttribute('aria-pressed','false');
+    if($('pMeetBox')) $('pMeetBox').classList.add('hide');
+    if($('pMeetName')) $('pMeetName').value = '';
     $('pq').value = '';
     $('planPick').classList.remove('hide');
     renderPlanPicker();
@@ -1586,7 +1632,38 @@ ol.steps li{margin-bottom:7px}
     var opts = planOptions();
     $('pModeDocs').textContent = 'الدكاترة (' + opts.docs.length + ')';
     $('pModeAccs').textContent = 'الحسابات (' + opts.accs.length + ')';
+    var meetMode = (pMode === 'm');
+    if($('pModeMeet')) $('pModeMeet').textContent = 'Meeting (' + planSel.filter(function(x){ return x.type === 'm'; }).length + ')';
+    if($('pMeetBox')) $('pMeetBox').classList.toggle('hide', !meetMode);
     var q = ($('pq').value || '').trim();
+    if(meetMode){
+      var boxM = $('pList'); boxM.innerHTML = '';
+      var places = meetPlaces();
+      if(!places.length){ boxM.appendChild(el('div','muted','اكتب اسم/مكان الـMeeting فوق واضغط «أضف الـMeeting للخطة».')); }
+      else {
+        boxM.appendChild(el('div','muted','اجتماعات سابقة — دوس عليها تضيفها تاني:'));
+        places.forEach(function(n){
+          var onM = inPlanSel('m', n);
+          var itM = el('div', 'item' + (onM ? ' sel' : ''));
+          var rM = el('div');
+          rM.appendChild(el('div','nm', n));
+          rM.appendChild(el('div','mt','Meeting'));
+          itM.appendChild(rM);
+          if(onM) itM.appendChild(el('span','tag','في الخطة'));
+          itM.addEventListener('click', function(){ togglePlanSel({type:'m', name:n}); });
+          boxM.appendChild(itM);
+        });
+      }
+      var sbM = $('pSelBox');
+      if(!planSel.length){ sbM.textContent = 'لسه مختارتش حاجة.'; }
+      else {
+        sbM.textContent = 'مختار ' + planSel.length + ': ' +
+          planSel.slice(0, 6).map(function(s2){ return s2.name; }).join('، ') +
+          (planSel.length > 6 ? ' و' + (planSel.length - 6) + ' كمان' : '');
+      }
+      $('pSave').textContent = planSel.length ? ('احفظ الخطة (' + planSel.length + ')') : 'احفظ الخطة';
+      return;
+    }
     var rows = (pMode === 'd' ? opts.docs : opts.accs).filter(function(o){
       return !q || o.name.indexOf(q) >= 0 || (o.acc || '').indexOf(q) >= 0 || specLabel(o.spec).indexOf(q) >= 0;
     }).sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); });
@@ -1631,6 +1708,11 @@ ol.steps li{margin-bottom:7px}
                  d:day, type:s.type, name:s.name, spec:(s.spec || ''), acc:(s.acc || ''), at:at,
                  mark:k.mark || '', startTime:k.startTime || ''});
     });
+    var MRANK = {m:0, a:1, d:2, p:3};
+    list.sort(function(x, y){
+      var rx = (MRANK[x.type] == null ? 4 : MRANK[x.type]), ry = (MRANK[y.type] == null ? 4 : MRANK[y.type]);
+      return rx - ry;
+    });
     ST.plans = ST.plans || {};
     ST.plans[day] = list;
     if(!list.length){ toast('الخطة فاضية، مش هتتبعت'); return; }
@@ -1656,7 +1738,7 @@ ol.steps li{margin-bottom:7px}
     return ('0' + H).slice(-2) + ':' + ('0' + Number(m)).slice(-2);
   }
   function label12(v){ var t = time12(v); return t.h + ':' + ('0' + t.m).slice(-2); }
-  function planMarkForType(t){ return t === 'a' ? 'startAM' : (t === 'd' ? 'startPM' : ''); }
+  function planMarkForType(t){ return (t === 'a' || t === 'm') ? 'startAM' : (t === 'd' ? 'startPM' : ''); }
   function normalizePlanMarks(st){
     var changed = false;
     Object.keys((st && st.plans) || {}).forEach(function(d){
@@ -1726,7 +1808,7 @@ ol.steps li{margin-bottom:7px}
       ? 'خلصت خطة النهاردة كلها ✓ · ' + p.length + ' هدف. لو محتاج زيارة كمان، افتح «القوايم».'
       : 'اتزار ' + done + ' من ' + p.length + ' · دوس على الاسم عشان تسجل زيارته.';
     var box = $('quickList'); box.innerHTML = '';
-    var ORD = {a:0, d:1, p:2};
+    var ORD = {m:0, a:1, d:2, p:3};
     var items = p.slice().sort(function(x, y){
       var rx = (ORD[x.type] === undefined ? 3 : ORD[x.type]);
       var ry = (ORD[y.type] === undefined ? 3 : ORD[y.type]);
@@ -1737,8 +1819,9 @@ ol.steps li{margin-bottom:7px}
       var it = el('div', 'item');
       var right = el('div');
       right.appendChild(el('div', 'nm', e.name));
-      var mt = e.type === 'a' ? 'حساب'
-             : (e.type === 'p' ? 'صيدلية' : (specLabel(e.spec || specFromList(ST.rep, e.name)) || 'دكتور'));
+      var mt = e.type === 'm' ? 'Meeting'
+             : (e.type === 'a' ? 'حساب'
+             : (e.type === 'p' ? 'صيدلية' : (specLabel(e.spec || specFromList(ST.rep, e.name)) || 'دكتور')));
       var accOwn = e.type === 'a' ? accountDoctorInfo(ST.rep, e.name) : '';
       if(accOwn) mt += ' · فيه دكاترة تحت الحساب';
       if(e.startTime) mt += ' · ' + label12(e.startTime);
@@ -1843,18 +1926,31 @@ ol.steps li{margin-bottom:7px}
   function isPhVisit(){ return ((sel && sel.type === 'p') || kind === 'زيارة صيدلية'); }
   function isAccVisit(){ return ((sel && sel.type === 'a') || kind === 'زيارة حساب'); }
   function visitTypeUI(type){
-    var isPh = (type === 'p') || (kind === 'زيارة صيدلية');
-    var isAcc = (type === 'a') || (kind === 'زيارة حساب');
+    var isMeet = (type === 'm') || (kind === MEET_KIND);
+    var isPh = !isMeet && ((type === 'p') || (kind === 'زيارة صيدلية'));
+    var isAcc = !isMeet && ((type === 'a') || (kind === 'زيارة حساب'));
     var wrap = $('fbWrap'), lab = $('noteLabel'), inp = $('note'), fb = $('fb');
     var dw = $('docsWrap'), din = $('docs');
+    if($('meetWrap')) $('meetWrap').classList.toggle('hide', !isMeet);
+    if($('visitExtra')) $('visitExtra').classList.toggle('hide', isMeet);
+    if(!isMeet && $('meetName')) $('meetName').value = '';
+    if(!isMeet && $('meetDocs')) $('meetDocs').value = '';
     if(wrap) wrap.classList.toggle('hide', !isPh);
     // زيارة الحساب ليها خانة للدكاترة اللي اتزروا، عشان تبان للمدير تحت الزيارة.
     if(dw) dw.classList.toggle('hide', !isAcc);
     if(!isAcc && din) din.value = '';
     // زيارة الصيدلية ليها خانة واحدة بس للكلام: «فيدباك الصيدلية». الملاحظة القصيرة بتختفي
     // عشان المندوب ميكتبش الفيدباك في خانة المدير مش بيقراها.
-    if(lab){ lab.classList.toggle('hide', isPh); lab.textContent = 'ملاحظة (اختياري) — الرسالة أو وعد الدكتور'; }
-    if(inp){ inp.classList.toggle('hide', isPh); inp.placeholder = 'مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي'; }
+    if(lab){
+      lab.classList.toggle('hide', isPh);
+      lab.textContent = isMeet ? 'ملاحظة (اختياري) — كلام عن الـMeeting'
+        : 'ملاحظة (اختياري) — الرسالة أو وعد الدكتور';
+    }
+    if(inp){
+      inp.classList.toggle('hide', isPh);
+      inp.placeholder = isMeet ? 'مثال: اتفقنا على اجتماع تاني بعد أسبوعين'
+        : 'مثال: وعد يكتب لـ5 مرضى الأسبوع الجاي';
+    }
     if(isPh && inp) inp.value = '';
     if(!isPh && fb) fb.value = '';
   }
@@ -1887,12 +1983,18 @@ ol.steps li{margin-bottom:7px}
   }
   function typeOfKind(kind){
     var k = String(kind || '');
+    if(k === MEET_KIND || /^meeting\b/i.test(k)) return 'm';
     if(k.indexOf('صيدلي') >= 0) return 'p';
     if(k.indexOf('حساب') >= 0) return 'a';
     if(k.indexOf('دكتور') >= 0) return 'd';
     return '';
   }
-  function typeWord(t){ return t === 'a' ? 'حساب' : (t === 'p' ? 'صيدلية' : (t === 'd' ? 'دكتور' : '')); }
+  function typeWord(t){ return t === 'm' ? 'Meeting' : (t === 'a' ? 'حساب' : (t === 'p' ? 'صيدلية' : (t === 'd' ? 'دكتور' : ''))); }
+  function typeCls(t){ return t === 'm' ? 'm' : (t === 'a' ? 'a' : (t === 'p' ? 'p' : 'd')); }
+  function isMeetVisit(v){ return !!v && String(v.kind || '') === MEET_KIND; }
+  function isMeetPlanName(n){ return String(n || '').indexOf(MEET_PLAN_PREFIX) === 0; }
+  function meetPlaceOf(n){ var s = String(n || ''); return isMeetPlanName(s) ? s.slice(MEET_PLAN_PREFIX.length) : s; }
+  function meetCountText(v){ var t = String((v && v.docs) || '').trim(); return t ? (t + ' دكاترة') : ''; }
   function typeByName(repName, name, kind){
     var kd = typeOfKind(kind);
     var L = PLANLISTS[repName];
@@ -1914,11 +2016,20 @@ ol.steps li{margin-bottom:7px}
   function pick(type, rec){
     hideSavedBanner();
     sel = {type:type, rec:rec};
-    $('selName').textContent = rec.n;
-    $('selMeta').textContent = type==='d'
-      ? rec.s + ' · طبقة ' + (rec.t?'أولى':'تانية')
-      : (type==='a' ? ((rec.s || 'حساب') + (rec.p? ' · '+rec.p : '')) : 'صيدلية');
-    if(type==='p'){ kind = 'زيارة صيدلية'; renderKinds(); }
+    $('selName').textContent = rec.n || 'Meeting';
+    $('selMeta').textContent = type==='m'
+      ? 'Meeting — اجتماع الصبح'
+      : (type==='d'
+        ? rec.s + ' · طبقة ' + (rec.t?'أولى':'تانية')
+        : (type==='a' ? ((rec.s || 'حساب') + (rec.p? ' · '+rec.p : '')) : 'صيدلية'));
+    if(type==='m'){
+      kind = MEET_KIND;
+      if($('meetName')) $('meetName').value = rec.n || '';
+      if($('meetDocs')) $('meetDocs').value = '';
+      renderKinds();
+    }
+    else if(type==='p'){ kind = 'زيارة صيدلية'; renderKinds(); }
+    else if(kind === MEET_KIND){ kind = KINDS[0]; renderKinds(); }
     else if(kind === 'زيارة صيدلية'){ kind = KINDS[0]; renderKinds(); }
     // نوع الزيارة يتبع اللي اتختار: حساب ← زيارة حساب، دكتور ← زيارة دكتور (لو المندوب مختارش نوع تاني زي متابعة).
     if(type==='a' && kind === 'زيارة دكتور'){ kind = 'زيارة حساب'; renderKinds(); }
@@ -1940,6 +2051,7 @@ ol.steps li{margin-bottom:7px}
   function resetForm(){
     sel=null; kind=KINDS[0]; prods=[]; req='none'; nextDays=0; appt=0; vdate=todayYmd();
     $('note').value=''; $('q').value=''; $('formWrap').classList.add('hide'); $('saveBtn').disabled=true;
+    if($('meetName')) $('meetName').value=''; if($('meetDocs')) $('meetDocs').value='';
     var fbEl = $('fb'); if(fbEl) fbEl.value='';
     var docsEl = $('docs'); if(docsEl) docsEl.value='';
     renderQuick();
@@ -1957,7 +2069,8 @@ ol.steps li{margin-bottom:7px}
     b.classList.toggle('busy', !!on);
     if(on){ b.textContent = label || 'بيحفظ...'; } else { updateVisitDateHint(); }
   }
-  function countOn(day){ return (ST.visits||[]).filter(function(v){ return v.d === day; }).length; }
+  function countOn(day){ return (ST.visits||[]).filter(function(v){ return v.d === day && !isMeetVisit(v); }).length; }
+  function meetOn(day){ return (ST.visits||[]).filter(function(v){ return v.d === day && isMeetVisit(v); }).length; }
   var bannerVisit = '';
   function showSavedBanner(v){
     var w = $('savedBanner'); if(!w) return;
@@ -1969,9 +2082,11 @@ ol.steps li{margin-bottom:7px}
     w.classList.toggle('queued', queued);
     var ic = w.querySelector('.sb-ic'); if(ic) ic.textContent = queued ? '⏳' : '✓';
     if(sub) sub.textContent = queued
-      ? ('محفوظة على الموبايل — لسه ما وصلتش الشيت. هتتبعت لوحدها أول ما النت يرجع' + locNote)
-      : ((isLateVisit(v) ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة · ' + cnt + ' زيارة في اليوم ده')
-          : ('اتسجلت في الشيت ✓ · ' + cnt + ' زيارة النهاردة')) + locNote);
+      ? ((isMeetVisit(v) ? 'الـMeeting محفوظ على الموبايل — لسه ما وصلش الشيت. هيتنشر لوحده أول ما النت يرجع'
+          : 'محفوظة على الموبايل — لسه ما وصلتش الشيت. هتتبعت لوحدها أول ما النت يرجع') + locNote)
+      : ((isMeetVisit(v) ? ('الـMeeting اتسجل في الشيت ✓ · ' + cnt + ' زيارة النهاردة')
+          : (isLateVisit(v) ? ('زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة · ' + cnt + ' زيارة في اليوم ده')
+          : ('اتسجلت في الشيت ✓ · ' + cnt + ' زيارة النهاردة'))) + locNote);
     w.classList.remove('hide');
   }
   function markBannerSent(ids){
@@ -2016,6 +2131,10 @@ ol.steps li{margin-bottom:7px}
     savingVisit = false;
     setSaving(false);
   }
+  function visitNameNow(){
+    if(sel && sel.type === 'm') return (($('meetName') || {}).value || '').trim();
+    return (sel && sel.rec) ? sel.rec.n : '';
+  }
   function saveVisit(){
     if(savingVisit) return;                 // الزرار مقفول وهو بيحفظ
     if(!sel) return;
@@ -2025,32 +2144,43 @@ ol.steps li{margin-bottom:7px}
       locRequest({force: true, timeout: 12000});
       return;
     }
+    if(sel.type === 'm' && !(($('meetName') || {}).value || '').trim()){
+      savingVisit = false; setSaving(false);
+      toast('اكتب اسم/مكان الـMeeting الأول');
+      if($('meetName') && $('meetName').focus) $('meetName').focus();
+      return;
+    }
     savingVisit = true;
     setSaving(true);
-    var prev = findRepeatVisit(sel.rec.n, (vdate || todayYmd()));
+    var prev = findRepeatVisit(visitNameNow(), (vdate || todayYmd()));
     if(prev){ showRepeatWarning(prev); return; }   // بنسأل الأول، الزرار فاضل مقفول
     writeVisit();
   }
   function writeVisit(){
     var now = new Date();
+    var isMeet = (sel.type === 'm');
+    var meetName = isMeet ? (($('meetName') || {}).value || '').trim() : '';
+    var meetDocs = isMeet ? String((($('meetDocs') || {}).value || '')).trim() : '';
+    if(isMeet && !meetName) meetName = sel.rec.n || '';
     var v = {
       id: 'v'+now.getTime()+Math.floor(Math.random()*1000),
       rep: ST.rep,
       d: (vdate || todayYmd()),
       c: now.toISOString(),
       type: sel.type,
-      name: sel.rec.n,
-      meta: sel.type==='d' ? (sel.rec.s + (sel.rec.t?' · طبقة أولى':''))
-            : (sel.type==='a' ? ((sel.rec.s ? sel.rec.s + ' · ' : '') + 'حساب') : 'صيدلية'),
+      name: isMeet ? meetName : sel.rec.n,
+      meta: isMeet ? 'Meeting'
+            : (sel.type==='d' ? (sel.rec.s + (sel.rec.t?' · طبقة أولى':''))
+            : (sel.type==='a' ? ((sel.rec.s ? sel.rec.s + ' · ' : '') + 'حساب') : 'صيدلية')),
       tier1: sel.type==='d' ? (sel.rec.t?1:0) : 0,
-      kind: kind,
-      prod: prods.slice(),
-      req: req,
-      next: nextDays ? ymd(new Date(Date.now()+nextDays*86400000)) : '',
-      appt: appt,
+      kind: isMeet ? MEET_KIND : kind,
+      prod: isMeet ? [] : prods.slice(),
+      req: isMeet ? 'none' : req,
+      next: (isMeet || !nextDays) ? '' : ymd(new Date(Date.now()+nextDays*86400000)),
+      appt: isMeet ? 0 : appt,
       note: (isPhVisit() ? '' : ($('note').value||'').trim()),
       feedback: (isPhVisit() ? (($('fb')||{}).value||'').trim() : ''),
-      docs: (isAccVisit() ? (($('docs')||{}).value||'').trim() : ''),
+      docs: isMeet ? meetDocs : (isAccVisit() ? (($('docs')||{}).value||'').trim() : ''),
       spec: (sel.type==='d' ? sel.rec.s : ''),
       area: (sel.type==='d' ? (sel.rec.br || sel.rec.a || '') : (sel.type==='a' ? (sel.rec.b || '') : '')),
       loc: (LOC.state === 'ok' && LOC.lat != null) ? {lat: LOC.lat, lon: LOC.lon, acc: LOC.acc} : null,
@@ -2064,8 +2194,9 @@ ol.steps li{margin-bottom:7px}
     var cnt = countToday();
     stopLocWatchdog();
     showSavedBanner(v);
-    toast(isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة')
-      : ('اتحفظت ✓ ' + cnt + ' زيارة النهاردة') + (v.loc ? '' : ' · من غير لوكيشن'));
+    toast(isMeetVisit(v) ? ('الـMeeting اتحفظ ✓' + (v.loc ? '' : ' · من غير لوكيشن'))
+      : (isLateVisit(v) ? ('اتحفظت ✓ زيارة يوم ' + ddmmOf(v.d) + ' — متأخرة')
+      : ('اتحفظت ✓ ' + cnt + ' زيارة النهاردة') + (v.loc ? '' : ' · من غير لوكيشن')));
     resetForm(); renderHeader(); renderMonth(); renderLog(); renderSyncBtn(); renderPlan();
     setSaving(false);
     syncNow(true);
@@ -2073,12 +2204,16 @@ ol.steps li{margin-bottom:7px}
 
   function countToday(){
     var t = todayYmd();
-    return ST.visits.filter(function(v){ return v.d===t; }).length;
+    return ST.visits.filter(function(v){ return v.d===t && !isMeetVisit(v); }).length;
+  }
+  function countMeetsToday(){
+    var t = todayYmd();
+    return ST.visits.filter(function(v){ return v.d===t && isMeetVisit(v); }).length;
   }
   function isQuality(v){ return v.prod.length>0 && v.req!=='none' && !!v.next; }
 
   function monthStats(mk){
-    var vs = ST.visits.filter(function(v){ return monthKey(v.d)===mk; });
+    var vs = ST.visits.filter(function(v){ return monthKey(v.d)===mk && !isMeetVisit(v); });
     var uniq = {}, same = 0, tier1 = 0, quality = 0, agreed = 0, kept = 0;
     vs.forEach(function(v){
       uniq[v.type+'|'+v.name+'|'+(v.meta||'')]=1;
@@ -2101,7 +2236,7 @@ ol.steps li{margin-bottom:7px}
 
   function pctOf(a,b){ return b ? Math.round(a*1000/b)/10 : 0; }
   function covStats(mk){
-    var vs = ST.visits.filter(function(v){ return monthKey(v.d)===mk; });
+    var vs = ST.visits.filter(function(v){ return monthKey(v.d)===mk && !isMeetVisit(v); });
     var seen = {d:{}, a:{}, p:{}};
     vs.forEach(function(v){
       var t = (v.type==='d'||v.type==='a'||v.type==='p') ? v.type : 'a';
@@ -2167,13 +2302,15 @@ ol.steps li{margin-bottom:7px}
   function renderHeader(){
     $('repLine').textContent = ST.rep ? ST.rep + ' · ' + (ST.visits.length) + ' زيارة مسجلة' : 'اختار اسمك من الإعدادات';
     var p = pendingCount();
-    $('todayPill').textContent = countToday() + ' زيارة النهاردة' + (p ? ' · ' + p + ' مستنية' : '');
+    var mtn = countMeetsToday();
+    $('todayPill').textContent = countToday() + ' زيارة النهاردة' + (mtn ? ' · ' + mtn + ' Meeting' : '') +
+      (p ? ' · ' + p + ' مستنية' : '');
   }
 
   // المسافة للمندوب: نفس حساب المدير، بس بلون هادي — رقم وحقيقة، مش حكم.
   function refOfClient(name){
     var k = normName(name);
-    var rows = (ST.visits || []).filter(function(v){ return v.loc && normName(v.name) === k; });
+    var rows = (ST.visits || []).filter(function(v){ return v.loc && !isMeetVisit(v) && normName(v.name) === k; });
     if(!rows.length) return null;
     rows.sort(function(a, b){ return String((a.d || '') + (a.c || '')).localeCompare(String((b.d || '') + (b.c || ''))); });
     return rows[0];
@@ -2181,6 +2318,7 @@ ol.steps li{margin-bottom:7px}
   function repLocChip(v){
     if(!v || !v.loc) return '';
     var accTxt = (v.loc.acc != null ? ' · ±' + Math.round(v.loc.acc) + 'م' : '');
+    if(isMeetVisit(v)) return '<span class="locchip near">المكان اتسجل' + accTxt + '</span>';
     var ref = refOfClient(v.name);
     if(!ref || ref.id === v.id) return '<span class="locchip ref">مكان مرجع العميل' + accTxt + '</span>';
     var m = haversine(v.loc.lat, v.loc.lon, ref.loc.lat, ref.loc.lon);
@@ -2207,7 +2345,8 @@ ol.steps li{margin-bottom:7px}
       var left = el('div');
       left.appendChild(el('div', null, v.name));
       var vKind = kindTextFor(vType, v.kind);
-      var dline = el('div','d', v.d + ' · ' + vKind + (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') +
+      var dline = el('div','d', v.d + ' · ' + vKind + (isMeetVisit(v) ? (' · ' + (meetCountText(v) || 'من غير عدد')) : '') +
+        (v.prod.length? ' · '+v.prod.join('، ') : '') + (isQuality(v)?' · جودة':'') +
         (v.rejected ? ' · مرفوضة من الشيت' : (v.synced ? ' · في الشيت ✓' : ' · محفوظة على الموبايل — مستنية نت')));
       if(v.rejected) dline.style.color = '#8C2F1E';
       var lc = repLocChip(v);
@@ -2222,7 +2361,7 @@ ol.steps li{margin-bottom:7px}
       if(isLateVisit(v)){
         left.appendChild(el('div','lateLine','متأخر — اتسجلت يوم ' + ddmmOf(ymdLocal(v.c)) + ' بعد يوم الزيارة'));
       }
-      if(v.docs){
+      if(v.docs && !isMeetVisit(v)){
         var dcl = el('div','d', v.docs);
         dcl.style.cssText = 'white-space:pre-wrap;margin-top:3px;color:var(--ink)';
         left.appendChild(dcl);
@@ -2559,7 +2698,8 @@ ol.steps li{margin-bottom:7px}
     rows.forEach(function(r){
       if(r.__del) return;
       var k = r.rep || 'من غير اسم';
-      by[k] = by[k] || {n:0, uniq:{}, last:'', late:0};
+      by[k] = by[k] || {n:0, uniq:{}, last:'', late:0, meet:0};
+      if(isMeetVisit(r)){ by[k].meet++; return; }
       by[k].n++;
       if(lateOf(r)) by[k].late++;
       by[k].uniq[r.name] = 1;
@@ -2721,6 +2861,7 @@ ol.steps li{margin-bottom:7px}
       mplanBind(); return;
     }
     var names = [], seen = {}, done = {}, vcount = 0, vnames = [], vseen = {}, marks = {}, fbmap = {}, tmap = {}, kmap = {}, docsmap = {}, notemap = {};
+    var meets = [], mdone = {}, mdocs = {}, mnote = {}, mplanned = {};
     function infos(k){
       var h = '';
       if(docsmap[k]) h += '<div class="crfb"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(docsmap[k]) + '</div>';
@@ -2733,10 +2874,24 @@ ol.steps li{margin-bottom:7px}
       if(normName(r.rep) !== nrep || normDay(r.d) !== nd) return;
       var nm = r.name || '', nk = normName(nm);
       if((r.kind || '') === PLAN_KIND){
+        if(isMeetPlanName(nm)){
+          var mp = meetPlaceOf(nm), mk = normName(mp);
+          if(r.mark) marks[mk] = {mark: r.mark, startTime: r.startTime || ''};
+          if(mp && !mplanned[mk]){ mplanned[mk] = 1; meets.push(mp); }
+          return;
+        }
         if(r.mark) marks[nk] = {mark: r.mark, startTime: r.startTime || ''};
         if(nm && !seen[nk]){ seen[nk] = 1; names.push(nm); }
       }
       else if(nm){
+        if(String(r.kind || '') === MEET_KIND){
+          vcount++;
+          if(!mplanned[nk]){ mplanned[nk] = 1; meets.push(nm); }
+          mdone[nk] = 1;
+          if(r.docs) mdocs[nk] = r.docs;
+          if(cleanNote(r)) mnote[nk] = cleanNote(r);
+          return;
+        }
         done[nk] = 1; vcount++;
         var tk = typeByName(r.rep, nm, r.kind);
         if(r.fb) fbmap[nk] = r.fb;
@@ -2746,7 +2901,7 @@ ol.steps li{margin-bottom:7px}
         if(!vseen[nk]){ vseen[nk] = 1; vnames.push(nm); }
       }
     });
-    if(!names.length){
+    if(!names.length && !meets.length){
       var planRows = rows.filter(function(r){ return (r.kind || '') === PLAN_KIND; });
       if(!planRows.length){
         TEAM.dayDone = TEAM.dayDone || {};
@@ -2840,6 +2995,18 @@ ol.steps li{margin-bottom:7px}
       mplanBind();
       return;
     }
+    if(meets.length){
+      h += '<div class="crsub" style="margin-top:10px"><b>Meeting</b> · ' + meets.length +
+        (isFuture ? ' · لسه جاي' : ' · ' + meets.filter(function(n){ return mdone[normName(n)]; }).length + ' اتسجل') + '</div>';
+      meets.forEach(function(n){
+        var km2 = normName(n), dn2 = !!mdone[km2];
+        h += '<div class="cr2 t-m' + (dn2 ? ' on' : '') + '"><span class="tick">' + (dn2 ? '✓' : '○') + '</span>' +
+          '<span>' + esc(n) + '<span class="tlab">Meeting</span>' + mgrMarkBadge(marks, n) + '</span></div>' +
+          (mdocs[km2] ? '<div class="crfb"><span class="ilab">عدد الدكاترة الحاضرين</span>' + esc(mdocs[km2]) + '</div>' : '') +
+          (mnote[km2] ? '<div class="crfb"><span class="ilab">ملاحظة</span>' + esc(mnote[km2]) + '</div>' : '');
+      });
+    }
+    if(!names.length){ box.innerHTML = h; mplanBind(); return; }
     var pct = Math.round(got*100/names.length);
     h += '<div class="crsub"><b>' + got + '</b> من <b>' + names.length + '</b> اتزاروا · ' + (names.length-got) + ' فاضل</div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>';
@@ -2965,7 +3132,7 @@ ol.steps li{margin-bottom:7px}
     plans.forEach(function(r){
       var k = (r.rep || '—') + '|' + (r.d || '');
       by[k] = by[k] || {rep:(r.rep || '—'), d:(r.d || ''), planned:{}, done:{}};
-      by[k].planned[r.name] = 1;
+      by[k].planned[meetPlaceOf(r.name)] = 1;
     });
     visits.forEach(function(r){
       var k = (r.rep || '—') + '|' + (r.d || '');
@@ -3244,7 +3411,7 @@ ol.steps li{margin-bottom:7px}
     mgrTile('tbSold', sb ? fmt(sb) : (have ? '0' : '—'),
       sb ? ('علبة · ' + msaleLabel(m)) : (have ? ('مفيش بيع مسجل لشهر ' + msaleLabel(m)) : 'بيقرا...'),
       !sb && have > 0);
-    var visits = teamVisits(TEAM.rows || []);
+    var visits = teamVisits(TEAM.rows || []).filter(function(r){ return !isMeetVisit(r); });
     var f = ($('mgrFrom') || {}).value || '', t2 = ($('mgrTo') || {}).value || '';
     function dm(v){ var p = String(v || '').split('-'); return p.length === 3 ? (parseInt(p[2], 10) + '/' + parseInt(p[1], 10)) : String(v || ''); }
     mgrTile('tbVis', fmt(visits.length), (f || t2) ? ('من ' + (f ? dm(f) : 'البداية') + ' إلى ' + (t2 ? dm(t2) : 'النهاردة')) : 'الفترة كلها');
@@ -3361,12 +3528,13 @@ ol.steps li{margin-bottom:7px}
       if(!c && TEAM.rep && TEAM.rep !== name) return;
       html += '<div class="tgtrow"><div><div class="n">' + name + '</div>' +
         '<div class="m">' + (c ? (Object.keys(c.uniq).length + ' دكتور/حساب مختلف · آخر زيارة ' + (c.last || '—') +
+          (c.meet ? ' · <span style="color:#4A2E7A;font-weight:700">' + c.meet + ' Meeting</span>' : '') +
           (c.late ? ' · <span style="color:#8A4B12;font-weight:700">' + c.late + ' متأخر</span>' : '')) : 'مفيش زيارات في الفترة دي') + '</div></div>' +
         '<div class="v">' + (c ? c.n : 0) + '<small>زيارة</small></div></div>';
     });
     box.innerHTML = html;
     var shown = rows.filter(function(r){ return !TEAM.rep || r.rep === TEAM.rep; });
-    var TRANK = {a:0, d:1, p:2};
+    var TRANK = {m:0, a:1, d:2, p:3};
     function trank(row){ var t = typeByName(row.rep, row.name, row.kind); return (t in TRANK) ? TRANK[t] : 3; }
     shown = shown.slice().sort(function(x, y){ return trank(x) - trank(y); });
     if(!shown.length){
@@ -3375,9 +3543,10 @@ ol.steps li{margin-bottom:7px}
       list.innerHTML = shown.map(function(r){
         var t3 = typeByName(r.rep, r.name, r.kind);
         return '<div class="logrow t-' + t3 + (r.__del ? ' deleted' : '') + '"><div><div>' + r.name + ' <span class="tag">' + (r.rep || '—') + '</span>' +
-          (t3 ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
+          (t3 && t3 !== 'm' ? '<span class="tlab">' + typeWord(t3) + '</span>' : '') + '</div>' +
           '<div class="d">' + r.d + ' · ' + kindTextFor(t3, r.kind) + (r.prod ? ' · ' + r.prod : '') + (r.quality === 'جودة' ? ' · جودة' : '') + '</div>' +
-          (r.docs ? '<div class="fbline"><div class="fbtext"><span class="ilab">الدكاترة اللي اتزروا</span>' + esc(r.docs) + '</div></div>' : '') +
+          (r.docs ? '<div class="fbline"><div class="fbtext"><span class="ilab">' +
+            (String(r.kind || '') === MEET_KIND ? 'عدد الدكاترة الحاضرين' : 'الدكاترة اللي اتزروا') + '</span>' + esc(r.docs) + '</div></div>' : '') +
           '<div class="locrow">' + locChipHTML(r) + '</div>' +
           (r.__del ? '<div class="delline">اتشالت بواسطة ' + esc(r.__del.by || '—') + (r.__del.at ? ' · ' + esc(r.__del.at) : '') + '</div>' : '') +
           (lateOf(r) ? '<div class="lateLine">متأخر <span class="lbadge">اتسجلت بعد يوم الزيارة</span></div>' : '') +
@@ -3565,8 +3734,17 @@ ol.steps li{margin-bottom:7px}
   if(SYNC.url) setTimeout(function(){ lvLoad(true); }, 900);
 
   // ---------- wiring ----------
-  $('pModeDocs').addEventListener('click', function(){ pMode='d'; $('pModeDocs').setAttribute('aria-pressed','true'); $('pModeAccs').setAttribute('aria-pressed','false'); renderPlanPicker(); });
-  $('pModeAccs').addEventListener('click', function(){ pMode='a'; $('pModeAccs').setAttribute('aria-pressed','true'); $('pModeDocs').setAttribute('aria-pressed','false'); renderPlanPicker(); });
+  $('pModeDocs').addEventListener('click', function(){ pMode='d'; $('pModeDocs').setAttribute('aria-pressed','true'); $('pModeAccs').setAttribute('aria-pressed','false'); if($('pModeMeet')) $('pModeMeet').setAttribute('aria-pressed','false'); renderPlanPicker(); });
+  $('pModeAccs').addEventListener('click', function(){ pMode='a'; $('pModeAccs').setAttribute('aria-pressed','true'); $('pModeDocs').setAttribute('aria-pressed','false'); if($('pModeMeet')) $('pModeMeet').setAttribute('aria-pressed','false'); renderPlanPicker(); });
+  if($('pModeMeet')) $('pModeMeet').addEventListener('click', function(){ pMode='m'; $('pModeMeet').setAttribute('aria-pressed','true'); $('pModeDocs').setAttribute('aria-pressed','false'); $('pModeAccs').setAttribute('aria-pressed','false'); renderPlanPicker(); });
+  if($('pMeetAdd')) $('pMeetAdd').addEventListener('click', function(){
+    var n = (($('pMeetName') || {}).value || '').trim();
+    if(!n){ toast('اكتب اسم/مكان الـMeeting الأول'); return; }
+    if(!inPlanSel('m', n)) planSel.push({type:'m', name:n, spec:'', acc:''});
+    $('pMeetName').value = '';
+    renderPlanPicker();
+    toast('اتضاف للخطة: ' + n);
+  });
   $('pq').addEventListener('input', renderPlanPicker);
   $('pSave').addEventListener('click', savePlan);
   $('pCancel').addEventListener('click', function(){ $('planPick').classList.add('hide'); renderPlan(); });
@@ -3581,6 +3759,8 @@ ol.steps li{margin-bottom:7px}
   var sC = $('savedClose'); if(sC) sC.addEventListener('click', hideSavedBanner);
   var vdEl = $('visitDate');
   if(vdEl) vdEl.addEventListener('change', function(){ vdate = this.value; updateVisitDateHint(); });
+  var gM = $('goMeet');
+  if(gM) gM.addEventListener('click', function(){ pick('m', {n:''}); });
   var gL = $('goLists');
   if(gL) gL.addEventListener('click', function(){ switchTab('lists'); });
   $('prevM').addEventListener('click', function(){ shiftMonth(-1); });
